@@ -1,0 +1,27 @@
+{
+  "name": "dsacms-api",
+  "version": "1.0.1",
+  "private": true,
+  "description": "Standalone REST API for the DSACMS scientific and audio content platform.",
+  "type": "module",
+  "main": "api/index.js",
+  "scripts": {
+    "dev": "vercel dev",
+    "start": "node api/index.js",
+    "check": "node --check api/index.js && node --check controllers/content.js && node --check workers/archive-worker/src/index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.859.0",
+    "@aws-sdk/s3-request-presigner": "^3.859.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "vercel": "^43.3.0"
+  }
+}

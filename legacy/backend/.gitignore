@@ -1,0 +1,13 @@
+node_modules/
+.vercel/
+.env
+.env.*
+!.env.example
+*.log
+coverage/
+dist/
+.DS_Store
+.npm
+*.local
+
+workers/archive-worker/.wrangler/
