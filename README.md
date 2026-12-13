@@ -46,6 +46,9 @@ flowchart LR
 
 ## التشغيل المحلي
 
+لدليل كامل يشمل التشغيل المحلي والنشر على Cloudflare المجاني أو
+المدفوع وحدود الاستضافة التقليدية، راجع `docs/deployment.md`.
+
 المتطلبات: Node.js وCloudflare Wrangler، وFlutter SDK لتطبيق
 الإدارة.
 
