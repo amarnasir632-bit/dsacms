@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#14253e">
+  <title>إدارة إصدار تطبيق خُطبة</title>
+  <link rel="stylesheet" href="../assets/css/style.css?v=20261213-admin-bottom-footer">
+  <link rel="icon" type="image/png" href="../assets/images/khutba-icon-navy-512.png">
+</head>
+<body data-page="app-release-admin" data-base="../" class="admin-page">
+  <a class="skip-link" href="#main">تخطَّ إلى إدارة الإصدار</a>
+  <header class="site-header">
+    <div class="container nav-wrap app-release-admin-head">
+      <a class="brand" href="../khutba" aria-label="صفحة تطبيق خُطبة">
+        <img src="../assets/images/khutba-icon-navy-512.png" alt="شعار تطبيق خُطبة" width="48" height="48">
+        <span>إدارة تطبيق خُطبة<small>إصدارات أندرويد</small></span>
+      </a>
+      <a class="btn btn--outline app-release-back" href="/pages/dashboard?auth=1">العودة للوحة الإدارة</a><button type="button" class="btn btn--outline" id="app-release-logout">تسجيل الخروج</button>
+      <button class="fu-04__theme" type="button" data-page-theme-toggle aria-label="التبديل إلى الوضع الداكن" aria-pressed="false" title="تبديل الوضع">
+        <svg class="fu-04__moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4 8.4 8.4 0 1 0 20 14.2" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+        <svg class="fu-04__sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.7"/><path d="M12 3.2v2M12 18.8v2M3.2 12h2M18.8 12h2M5.9 5.9 7.3 7.3M16.7 16.7l1.4 1.4M18.1 5.9l-1.4 1.4M7.3 16.7l-1.4 1.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
+  <main id="main" class="container app-release-admin" aria-labelledby="app-release-admin-title">
+    <div class="app-release-admin-intro">
+      <p class="khutba-eyebrow">لوحة إصدارات التطبيق</p>
+      <h1 id="app-release-admin-title">إدارة إصدار تطبيق خُطبة</h1>
+      <p>ارفع ملف التطبيق لأندرويد وحدد رقم الإصدار وحالته. عند اختيار «منشور» يظهر رابط التحميل لزوار الموقع فوراً.</p>
+    </div>
+    <p id="app-release-notice" class="app-release-notice" role="status" hidden></p>
+    <section class="app-release-admin-card" aria-labelledby="app-release-current-title">
+      <h2 id="app-release-current-title">الإصدار الحالي</h2>
+      <div id="app-release-current" aria-live="polite" aria-busy="true">
+        <div class="app-release-skeleton" role="status" aria-label="جارٍ تحميل بيانات الإصدار">
+          <span class="visually-hidden">جارٍ تحميل بيانات الإصدار…</span>
+          <span aria-hidden="true"><i></i><b></b></span>
+          <span aria-hidden="true"><i></i><b></b></span>
+          <span aria-hidden="true"><i></i><b></b></span>
+          <span aria-hidden="true"><i></i><b></b></span>
+        </div>
+      </div>
+      <form id="app-release-status-form" class="app-release-status-form">
+        <div class="form-group">
+          <label for="app-release-status">حالة التطبيق</label>
+          <select class="field" id="app-release-status" name="status">
+            <option value="coming_soon">قريباً</option>
+            <option value="published">منشور</option>
+          </select>
+        </div>
+        <input id="app-release-version" name="version" type="hidden">
+        <div class="form-group app-release-current-notes">
+          <label for="app-release-status-notes">ملاحظات الإصدار</label>
+          <textarea class="field" id="app-release-status-notes" name="release_notes" rows="3" maxlength="4000"></textarea>
+        </div>
+        <button class="btn btn--outline" type="submit" disabled>حفظ الحالة</button>
+      </form>
+    </section>
+    <section class="app-release-admin-card" aria-labelledby="app-release-upload-title">
+      <h2 id="app-release-upload-title">رفع إصدار جديد</h2>
+      <form id="app-release-upload-form">
+        <div class="app-release-form-grid">
+          <div class="form-group">
+            <label for="app-release-upload-version">رقم الإصدار</label>
+            <input class="field" id="app-release-upload-version" type="text" inputmode="decimal" placeholder="1.0.0" pattern="[0-9]+\.[0-9]+\.[0-9]+([+-][A-Za-z0-9.-]+)?" required>
+          </div>
+          <div class="form-group">
+            <label for="app-release-upload-status">الحالة بعد الرفع</label>
+            <select class="field" id="app-release-upload-status">
+              <option value="coming_soon">قريباً</option>
+              <option value="published">منشور</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="app-release-file">ملف التطبيق لأندرويد</label>
+          <input class="field" id="app-release-file" type="file" accept=".apk,application/vnd.android.package-archive" required aria-describedby="app-release-file-hint">
+          <p class="hint" id="app-release-file-hint">اختر ملف التطبيق، بحد أقصى 95 ميغابايت.</p>
+        </div>
+        <div class="form-group">
+          <label for="app-release-upload-notes">ملاحظات الإصدار <span>(اختياري)</span></label>
+          <textarea class="field" id="app-release-upload-notes" rows="3" maxlength="4000" placeholder="أبرز التحديثات في هذا الإصدار"></textarea>
+        </div>
+        <button class="btn btn--primary" type="submit">رفع وحفظ الإصدار</button>
+      </form>
+      <p class="app-release-limit">الحد الحالي 95 ميغابايت للملف الواحد. يُحفظ الملف في مساحة تخزين الموقع.</p>
+    </section>
+    <p class="app-release-public-link"><a href="../khutba">معاينة صفحة تطبيق خُطبة العامة</a></p>
+  </main>
+  <footer class="site-footer admin-footer">
+    <div class="container admin-footer__inner">
+      <div class="admin-footer__brand">
+        <strong>تطبيق خُطبة</strong>
+        <p>إدارة إصدارات التطبيق لزوار الموقع.</p>
+      </div>
+      <nav class="admin-footer__links" aria-label="روابط سريعة في إدارة التطبيق">
+        <a href="../khutba">عرض صفحة التطبيق</a>
+        <a href="/pages/dashboard?auth=1">لوحة الإدارة</a>
+        <a href="mailto:support@mohamedalahadi.com">الدعم الفني</a>
+      </nav>
+      <p class="admin-footer__copy">© <span id="year">2026</span> موقع الشيخ محمد أحمد الهادي الكرار</p>
+    </div>
+  </footer>
+  <script type="module" src="../assets/js/main.js?v=20261213-admin-bottom-footer"></script>
+</body>
+</html>

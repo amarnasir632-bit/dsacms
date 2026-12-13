@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#14253e">
+
+  <title>تسجيل الدخول | DSACMS</title>
+  <meta name="description" content="صفحة تسجيل الدخول إلى لوحة إدارة المحتوى في نظام DSACMS.">
+  <meta name="robots" content="noindex, nofollow">
+
+  <link rel="stylesheet" href="../assets/css/style.css?v=20261213-ice">
+  <link rel="icon" type="image/png" href="../assets/images/logo.png">
+</head>
+
+<body data-page="login" data-base="../">
+
+  <a class="skip-link" href="#main">تخطَّ إلى نموذج تسجيل الدخول</a>
+
+  <header class="site-header">
+    <div class="container nav-wrap">
+      <a class="brand" href="../index.html" aria-label="DSACMS – الصفحة الرئيسية">
+        <img src="../assets/images/logo.png" alt="شعار الموقع الرسمي للشيخ محمد أحمد الهادي الكرار" height="60"
+          style="object-fit: contain;">
+        <span>الشيخ محمد أحمد الهادي الكرار<small>لوحة الإدارة</small></span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav"
+        aria-label="فتح القائمة الرئيسية">
+        <svg class="icon-menu" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <svg class="icon-close" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+      <nav id="site-nav" class="site-nav" aria-label="القائمة الرئيسية">
+        <button class="nav-close" type="button" aria-label="إغلاق قائمة التنقل">
+          <span aria-hidden="true">✕</span>
+        </button>
+
+        <ul>
+          <li><a href="../index.html">الرئيسية</a></li>
+          <li><a href="search.html">المحتوى</a></li>
+          <li><a href="questions.html">الأسئلة والفتاوى</a></li>
+          <li><a href="lectures.html">جدول المحاضرات</a></li>
+          <li><a href="login.html" aria-current="page">تسجيل الدخول</a></li>
+                  <li><a href="mushaf.html">المصحف الشريف</a></li>
+                  <li><a href="../khutba">تطبيق خُطبة</a></li>
+        </ul>
+      </nav>
+
+      <!-- خلفية تظهر عند فتح القائمة -->
+      <div class="nav-overlay" aria-hidden="true"></div>
+    </div>
+  </header>
+
+  <main id="main" class="site-main auth-page" aria-labelledby="login-title">
+
+    <section class="auth-card" aria-labelledby="login-title">
+      <header>
+        <img src="../assets/images/logo.png" alt="شعار DSACMS" class="brand-mark" width="56" height="56">
+        <h1 id="login-title">تسجيل الدخول</h1>
+        <p>أدخل بيانات الاعتماد للوصول إلى واجهة الإدارة.</p>
+      </header>
+
+      <!--  تسجيل الدخول  -->
+      <form id="login-form" novalidate aria-describedby="password-hint">
+        <div class="form-group">
+          <label for="login-username">اسم المستخدم أو البريد الإلكتروني <span class="req"
+              aria-label="مطلوب">*</span></label>
+          <input type="text" id="login-username" name="username" required class="field" autocomplete="username"
+            placeholder="admin أو البريد الإلكتروني" aria-required="true">
+          <p class="field-error-msg" id="err-username">الرجاء إدخال اسم المستخدم أو البريد الإلكتروني.</p>
+        </div>
+
+        <div class="form-group password-wrap">
+          <label for="login-password">كلمة المرور <span class="req" aria-label="مطلوب">*</span></label>
+          <div class="password-control">
+            <input type="password" id="login-password" name="password" required class="field"
+              autocomplete="current-password" placeholder="••••••••" aria-required="true"
+              aria-describedby="password-hint">
+            <button type="button" class="password-toggle" id="password-toggle" aria-label="إظهار كلمة المرور">
+              <span aria-hidden="true">
+                <svg class="svg-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </span>
+            </button>
+          </div>
+          <p class="field-error-msg" id="err-password">الرجاء إدخال كلمة المرور.</p>
+        </div>
+        <!--
+        <p class="password-policy" id="password-hint">
+          سياسة كلمة المرور (لأغراض التحقق في هذا النموذج التجريبي):
+          <ul>
+            <li>الحد الأدنى 8 حروفاً.</li>
+            <li>يجب أن تحتوي على حرف واحد على الأقل.</li>
+            <li>يجب أن تحتوي على رقم واحد على الأقل.</li>
+            <li>يجب أن تحتوي على حرف كبير واحد على الأقل.</li>
+          </ul>
+        </p>
+       -->
+        <div class="form-group">
+          <button type="submit" class="btn btn--primary" id="login-submit"
+            style="width: 100%; margin-block-start: var(--space-3);">
+            تسجيل الدخول
+          </button>
+        </div>
+
+        <p class="hint" id="attempts-hint" style="text-align:center;color:var(--color-danger);font-weight:600;" hidden>
+        </p>
+      </form>
+
+      <p
+        style="text-align:center;margin-block-start:var(--space-4);font-size:var(--fs-sm);color:var(--color-text-muted);">
+        نسيت كلمة المرور؟ يمكنك مراسلة الدعم : <a href="mailto:support@mohamedalahadi.com">support</a> أو للتواصل: <a
+          href="mailto:info@mohamedalahadi.com">info</a>
+      </p>
+    </section>
+
+  </main>
+
+  <div class="modal-backdrop" id="password-setup-modal" hidden>
+    <section class="modal password-setup-modal" role="dialog" aria-modal="true" aria-labelledby="password-setup-title">
+      <h3 id="password-setup-title">كلمة المرور مؤقتة</h3>
+      <p id="password-setup-message">هل ترغب في تغيير كلمة المرور الآن، أم تواصل باستخدامها؟ سيظهر هذا التنبيه عند تسجيل
+        الدخول القادم حتى تغيّرها.</p>
+      <div class="modal-actions" id="password-setup-actions">
+        <button type="button" class="btn btn--outline" id="password-continue">المواصلة بنفس كلمة المرور</button>
+        <button type="button" class="btn btn--primary" id="password-change-start">تغيير كلمة المرور</button>
+      </div>
+      <form id="password-change-form" hidden>
+        <div class="form-group">
+          <label for="new-password">كلمة المرور الجديدة</label>
+          <input class="field" id="new-password" type="password" autocomplete="new-password" required>
+        </div>
+        <div class="form-group">
+          <label for="confirm-new-password">تأكيد كلمة المرور</label>
+          <input class="field" id="confirm-new-password" type="password" autocomplete="new-password" required>
+        </div>
+        <p class="hint" id="password-change-error" role="alert" hidden></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn--outline" id="password-change-back">رجوع</button>
+          <button type="submit" class="btn btn--primary" id="password-change-submit">حفظ كلمة المرور</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom"
+        style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:var(--space-2);">
+        <p>&copy; <span id="year">2026</span> موقع الشيخ محمد أحمد الهادي الكرار</p>
+        <p style="font-size:var(--fs-xs);color:#c4d8d3;">
+          للدعم: <a href="mailto:support@mohamedalahadi.com"
+            style="color:var(--accent-color);">support@mohamedalahadi.com</a> |
+          للتواصل: <a href="mailto:info@mohamedalahadi.com"
+            style="color:var(--accent-color);">info@mohamedalahadi.com</a>
+        </p>
+        <!-- <p style="direction:ltr;unicode-bidi:embed;font-size:var(--fs-xs);">Built with HTML5 · CSS3 · Vanilla JS</p> -->
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="../assets/js/main.js?v=20261213-ice" defer></script>
+
+  <div id="ice-overlay" class="ice-overlay" role="alertdialog" aria-modal="true" aria-labelledby="ice-title" aria-describedby="ice-text" hidden>
+    <div class="ice-snow" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="ice-card">
+      <div class="ice-flake" aria-hidden="true">❄</div>
+      <h2 id="ice-title" class="ice-carved">حسابك غير مفعّل</h2>
+      <p id="ice-text" class="ice-carved ice-carved--small">تواصل مع الإدارة لإذابة الثلج</p>
+      <div class="ice-actions">
+        <a class="btn ice-btn" href="mailto:support@mohamedalahadi.com">مراسلة الإدارة</a>
+        <button type="button" class="btn ice-btn ice-btn--ghost" id="ice-close">حاول مرة أخرى</button>
+      </div>
+    </div>
+  </div>
+</body>
+
+</html>

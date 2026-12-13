@@ -1,0 +1,11 @@
+# Clean redirects without .html loops
+/home.html / 302
+/index / 302
+/about /pages/about.html 200
+/lectures /pages/lectures.html 200
+/questions /pages/questions.html 200
+/search /pages/search.html 200
+/login /pages/login.html 200
+/login.html /pages/login.html 200
+/dashboard /pages/dashboard.html 200
+/dashboard.html /pages/dashboard.html 200

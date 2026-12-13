@@ -1,0 +1,176 @@
+{
+  "name": "مكتبة الشيخ محمد أحمد الهادي الكرار - API التطبيق",
+  "version": "1.0.0",
+  "baseUrl": "https://mohamedalahadi.com/api",
+  "headers": {
+    "Accept": "application/json"
+  },
+  "responseFormat": "application/json",
+  "authentication": "public_read_only",
+  "endpoints": [
+    {
+      "name": "قائمة المحاضرات",
+      "method": "GET",
+      "path": "/materials",
+      "url": "https://mohamedalahadi.com/api/materials",
+      "status": "available",
+      "notes": "المسار الفعلي في الموقع اسمه materials ويعيد مواد المكتبة، ومنها التسجيلات الصوتية."
+    },
+    {
+      "name": "تفاصيل محاضرة",
+      "method": "GET",
+      "path": "/materials/{id}",
+      "urlTemplate": "https://mohamedalahadi.com/api/materials/{id}",
+      "status": "not_implemented",
+      "notes": "المسار المقترح في الصورة /lectures/{id} غير موجود في API الحالي. يمكن عرض التفاصيل من عنصر المادة المعاد في /materials، أو يلزم إضافة مسار تفاصيل من المطور."
+    },
+    {
+      "name": "التصنيفات",
+      "method": "GET",
+      "path": "/categories",
+      "url": "https://mohamedalahadi.com/api/categories",
+      "status": "available"
+    },
+    {
+      "name": "البحث",
+      "method": "GET",
+      "path": "/materials?search={query}",
+      "urlTemplate": "https://mohamedalahadi.com/api/materials?search={query}",
+      "status": "verify_parameter",
+      "notes": "لا يوجد /api/search في النسخة الحالية. قائمة المواد هي نقطة القراءة المتاحة؛ تحقق من دعم معامل البحث أو أضف مسار بحث مخصصاً."
+    },
+    {
+      "name": "رابط الاستماع",
+      "method": "GET",
+      "path": "{audio_url from material}",
+      "status": "available_when_present",
+      "notes": "استخدم audio_url في بيانات المادة. رابط الملف قد يكون رابطاً خارجياً عاماً، ويُطلب مباشرة."
+    },
+    {
+      "name": "قائمة تلاوة سورة البقرة",
+      "method": "GET",
+      "path": "/mushaf/playlist",
+      "url": "https://mohamedalahadi.com/api/mushaf/playlist",
+      "status": "available_after_deploy_and_admin_import",
+      "notes": "تعيد قائمة التسجيلات المنشورة مرتبة حسب start_ayah. استخدم audio_url لكل مقطع، وعند انتهائه شغّل العنصر التالي حتى نهاية القائمة."
+    },
+    {
+      "name": "تنزيل ملف",
+      "method": "GET",
+      "path": "/download?url={encoded_file_url}&filename={filename}",
+      "urlTemplate": "https://mohamedalahadi.com/api/download?url={encoded_file_url}&filename={filename}",
+      "status": "available",
+      "notes": "نقطة التنزيل الحالية تقبل رابط الملف في url، ويدعم Worker طلبات HEAD وHTTP Range لملفات R2."
+    },
+    {
+      "name": "قائمة الكتب والملفات",
+      "method": "GET",
+      "path": "/materials",
+      "url": "https://mohamedalahadi.com/api/materials",
+      "status": "available",
+      "notes": "الكتب ممثلة ضمن المواد؛ استخدم document_url وcontent_type لتمييز ملفات PDF. لا يوجد /api/books منفصل حالياً."
+    }
+  ],
+  "materialFields": {
+    "audio_url": "رابط الملف الصوتي عند توفره",
+    "document_url": "رابط PDF أو الكتاب عند توفره",
+    "content_type": "نوع المحتوى لتمييز الصوت والكتاب والمقال",
+    "category_name": "اسم التصنيف"
+  },
+  "developerNotes": [
+    "هذه مواصفات ربط أولية مبنية على API الموجود بالموقع ومقترحات الصورة.",
+    "القراءة العامة لا تحتاج مفتاح API أو كلمة مرور.",
+    "لا تضع أي أسرار أو مفاتيح تخزين في التطبيق.",
+    "للتشغيل المتتابع في المصحف، استهلك /mushaf/playlist وشغّل العناصر حسب ترتيب start_ayah؛ لا تستنتج نوع التسجيل من عنوان المادة.",
+    "المسارات المقترحة في الصورة /api/lectures للمواد و/api/search و/api/books ليست جميعها مطبقة كما هي؛ استخدم المسارات الفعلية أعلاه أو أضفها في Backend."
+  ],
+  "responseExamples": {
+    "mushafPlaylist": {
+      "isIllustrative": true,
+      "note": "شكل الاستجابة التي يعيدها /mushaf/playlist بعد استيراد قائمة التلاوة من لوحة الإدارة.",
+      "value": {
+        "title": "تلاوة سورة البقرة كاملة",
+        "surah_number": 2,
+        "items": [
+          {
+            "material_id": "123",
+            "surah_number": 2,
+            "start_ayah": 1,
+            "end_ayah": 27,
+            "position": 1,
+            "title": "تلاوة سورة البقرة — الآيات 1-27",
+            "audio_url": "https://mohamedalahadi.com/api/media/media/audio/example-1.mp3",
+            "duration": 1200
+          }
+        ]
+      }
+    },
+    "materials": {
+      "isIllustrative": true,
+      "note": "شكل توضيحي مطابق للحقول التي يعيدها الكود؛ القيم ليست استجابة إنتاج فعلية.",
+      "value": [
+        {
+          "id": 123,
+          "title": "عنوان المحاضرة",
+          "description": "وصف المحاضرة",
+          "author": "الشيخ محمد أحمد الهادي الكرار",
+          "category_id": 4,
+          "category_name": "التفسير",
+          "audio_url": "https://media.mohamedalahadi.com/media/audio/example.mp3",
+          "document_url": null,
+          "content_type": "audio",
+          "body": [],
+          "keywords": [],
+          "duration_seconds": 3600,
+          "status": "published",
+          "created_at": "2026-01-01T00:00:00.000Z",
+          "storage_key": "media/audio/example.mp3",
+          "archive_url": null,
+          "archive_status": "UPLOADED_TO_R2"
+        },
+        {
+          "id": 124,
+          "title": "عنوان الكتاب",
+          "description": "وصف الكتاب",
+          "author": "الشيخ محمد أحمد الهادي الكرار",
+          "category_id": 5,
+          "category_name": "الكتب",
+          "audio_url": null,
+          "document_url": "https://media.mohamedalahadi.com/media/books/example.pdf",
+          "content_type": "book",
+          "body": [],
+          "keywords": [],
+          "duration_seconds": 0,
+          "status": "published",
+          "created_at": "2026-01-01T00:00:00.000Z",
+          "storage_key": "media/books/example.pdf",
+          "archive_url": null,
+          "archive_status": "UPLOADED_TO_R2"
+        }
+      ]
+    },
+    "categories": {
+      "isIllustrative": true,
+      "note": "شكل توضيحي مطابق للحقول التي يعيدها الكود؛ القيم ليست استجابة إنتاج فعلية.",
+      "value": [
+        {
+          "id": 4,
+          "name": "التفسير",
+          "description": "وصف التصنيف",
+          "created_at": "2026-01-01T00:00:00.000Z"
+        }
+      ]
+    }
+  },
+  "fieldAvailability": {
+    "thumbnail": "غير موجود في مخطط قاعدة البيانات أو استجابة API الحالية.",
+    "description": "موجود",
+    "publishedAt": "لا يوجد حقل مستقل؛ المتاح created_at. لا تفترض أنه وقت النشر دائماً.",
+    "author": "موجود (يُستخدم لاسم المحاضر/المؤلف)",
+    "duration": "موجود باسم duration_seconds",
+    "detailEndpoint": "غير موجود؛ تفاصيل المادة ضمن عنصر /materials حالياً.",
+    "search": "لا يوجد تنفيذ لمعامل البحث في GET /materials حالياً؛ يحتاج تطويراً.",
+    "range": "المسار GET /api/download لا يمرر Range حالياً. ملفات R2 المباشرة عبر /media/* تدعم Range في Cloudflare Worker.",
+    "cors": "API يسمح بطلبات قراءة بلا Origin، وCORS مفعّل. يجب التحقق عملياً من عنوان النشر النهائي."
+  }
+}

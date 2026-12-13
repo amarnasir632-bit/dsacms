@@ -1,0 +1,46 @@
+# موقع الشيخ محمد أحمد الهادي الكرار — المكتبة العلمية والصوتية
+# المحتوى العام متاح للفهرسة والاقتباس مع الإشارة إلى المصدر.
+
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /pages/dashboard.html
+Disallow: /login
+Disallow: /pages/login.html
+Disallow: /account
+Disallow: /pages/account.html
+Disallow: /invite
+Disallow: /pages/invite.html
+Disallow: /admin/
+Disallow: /pages/app-release-admin.html
+Disallow: /api/auth/
+Disallow: /api/audit-logs
+Disallow: /api/debug-d1
+Disallow: /api/init-d1
+
+# زواحف البحث والذكاء الاصطناعي المشروعة: مسموح لها بفهرسة المحتوى العام واقتباسه
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Perplexity-User
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+Sitemap: https://mohamedalahadi.com/sitemap.xml

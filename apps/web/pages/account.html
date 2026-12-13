@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#14253e">
+  <title>الحساب وكلمة المرور | موقع الشيخ محمد أحمد الهادي الكرار</title>
+  <meta name="description" content="إعدادات حساب المستخدم في موقع الشيخ محمد أحمد الهادي الكرار.">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="../assets/css/style.css?v=20261213-admin-bottom-footer">
+  <link rel="icon" type="image/png" href="../assets/images/logo.png">
+</head>
+<body data-page="account" data-base="../" class="admin-page">
+  <a class="skip-link" href="#main">تخطَّ إلى إعدادات الحساب</a>
+  <header class="site-header">
+    <div class="container nav-wrap">
+      <a class="brand" href="../index.html" aria-label="الصفحة الرئيسية">
+        <img src="../assets/images/logo.png" alt="شعار الموقع الرسمي للشيخ محمد أحمد الهادي الكرار" height="60" style="object-fit: contain;">
+        <span>الشيخ محمد أحمد الهادي الكرار<small>إعدادات الحساب</small></span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="فتح القائمة الرئيسية">
+        <svg class="icon-menu" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <svg class="icon-close" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+      <nav id="site-nav" class="site-nav" aria-label="القائمة الرئيسية">
+        <button
+          class="nav-close"
+          type="button"
+          aria-label="إغلاق قائمة التنقل"
+        >
+          <span aria-hidden="true">✕</span>
+        </button>
+
+        <ul>
+          <li><a href="../index.html">الرئيسية</a></li>
+          <li><a href="search.html">المحتوى</a></li>
+          <li><a href="questions.html">الأسئلة والفتاوى</a></li>
+          <li><a href="login.html">تسجيل الدخول</a></li>
+                  <li><a href="mushaf.html">المصحف الشريف</a></li>
+                  <li><a href="../khutba">تطبيق خُطبة</a></li>
+        </ul>
+      </nav>
+
+      <!-- خلفية تظهر عند فتح القائمة -->
+      <div class="nav-overlay" aria-hidden="true"></div>
+    </div>
+  </header>
+  <main id="main" class="site-main auth-page" aria-labelledby="account-title">
+    <section class="auth-card" aria-labelledby="account-title">
+      <header>
+        <h1 id="account-title">الحساب وكلمة المرور</h1>
+        <p>يمكنك تغيير كلمة مرور حسابك في أي وقت.</p><div class="account-identity" id="account-identity" hidden><strong id="account-name"></strong><span id="account-role"></span></div>
+      </header>
+      <form id="account-password-form" novalidate>
+        <div class="form-group">
+          <label for="account-current-password">كلمة المرور الحالية <span class="req" aria-label="مطلوب">*</span></label>
+          <div class="password-field"><input class="field" id="account-current-password" type="password" autocomplete="current-password" required><button type="button" class="password-toggle" data-password-toggle="account-current-password" aria-label="إظهار كلمة المرور">إظهار</button></div>
+        </div>
+        <div class="form-group">
+          <label for="account-new-password">كلمة المرور الجديدة <span class="req" aria-label="مطلوب">*</span></label>
+          <div class="password-field"><input class="field" id="account-new-password" type="password" autocomplete="new-password" required><button type="button" class="password-toggle" data-password-toggle="account-new-password" aria-label="إظهار كلمة المرور">إظهار</button></div>
+        </div>
+        <div class="form-group">
+          <label for="account-confirm-password">تأكيد كلمة المرور الجديدة <span class="req" aria-label="مطلوب">*</span></label>
+          <div class="password-field"><input class="field" id="account-confirm-password" type="password" autocomplete="new-password" required><button type="button" class="password-toggle" data-password-toggle="account-confirm-password" aria-label="إظهار كلمة المرور">إظهار</button></div>
+        </div>
+        <p class="password-policy">يجب أن تتكون كلمة المرور من 8 أحرف على الأقل، وتحتوي على حرف ورقم وحرف كبير أو حرف عربي.</p>
+        <p class="hint account-password-error" id="account-password-error" role="alert" hidden></p>
+        <button type="submit" class="btn btn--primary" id="account-password-submit" style="width:100%;">حفظ كلمة المرور الجديدة</button>
+      </form>
+      <div style="margin-block-start:var(--space-4); border-block-start:1px solid var(--color-border); padding-block-start:var(--space-3); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-2);">
+        <a href="/pages/dashboard?auth=1" class="btn btn--ghost btn--sm">← العودة للوحة التحكم</a>
+        <button type="button" class="btn btn--danger-outline btn--sm" data-action="logout" id="account-logout-btn">
+          <svg class="svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          تسجيل الخروج
+        </button>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer admin-footer">
+    <div class="container admin-footer__inner">
+      <div class="admin-footer__brand">
+        <strong>موقع الشيخ محمد أحمد الهادي الكرار</strong>
+        <p>إعدادات حسابك في لوحة الإدارة.</p>
+      </div>
+      <nav class="admin-footer__links" aria-label="روابط سريعة في الحساب">
+        <a href="../index.html">عرض الموقع</a>
+        <a href="dashboard.html?auth=1">لوحة الإدارة</a>
+        <a href="mailto:support@mohamedalahadi.com">الدعم الفني</a>
+      </nav>
+      <p class="admin-footer__copy">© <span id="year">2026</span> جميع الحقوق محفوظة</p>
+    </div>
+  </footer>
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+  <script type="module" src="../assets/js/main.js?v=20261213-admin-bottom-footer" defer></script>
+</body>
+</html>

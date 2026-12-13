@@ -1,0 +1,25 @@
+name = "dsacms"
+compatibility_date = "2026-02-20"
+main = "src/index.js"
+
+# يقدّم Worker ملفات الموقع الثابتة من apps/web ويعالج مسارات API.
+[assets]
+directory = "../../apps/web"
+binding = "ASSETS"
+run_worker_first = ["/pages/content-detail", "/pages/content-detail.html"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dsacms-db"
+# استبدل هذه القيمة بمعرّف قاعدة D1 الخاصة ببيئتك.
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+[[r2_buckets]]
+binding = "R2"
+bucket_name = "your-dsacms-media-bucket"
+
+# اختياري: خدمة أرشفة خارجية. احذف هذا القسم إن لم تستخدمها،
+# أو استبدل الاسم باسم خدمتك.
+[[services]]
+binding = "ARCHIVE_WORKER"
+service = "your-archive-worker"

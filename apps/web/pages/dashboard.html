@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#14253e">
+
+  <title>لوحة إدارة المحتوى | موقع الشيخ محمد أحمد الهادي الكرار</title>
+  <meta name="description" content="لوحة إدارة محتوى موقع الشيخ محمد أحمد الهادي الكرار.">
+  <meta name="robots" content="noindex, nofollow">
+
+  <link rel="stylesheet" href="../assets/css/style.css?v=20261213-admin-guide">
+  <link rel="icon" type="image/png" href="../assets/images/logo.png">
+</head>
+
+<body data-page="dashboard" data-base="../" class="admin-page dash-loading">
+
+  <a class="skip-link" href="#main">تخطَّ إلى لوحة الإدارة</a>
+
+  <header class="site-header">
+    <div class="container nav-wrap">
+      <a class="brand" href="../index.html" aria-label="موقع الشيخ محمد أحمد الهادي الكرار – الصفحة الرئيسية">
+        <img src="../assets/images/logo.png" alt="شعار الموقع الرسمي للشيخ محمد أحمد الهادي الكرار" height="60" style="object-fit: contain;">
+        <span>الشيخ محمد أحمد الهادي الكرار<small>لوحة إدارة المحتوى</small></span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="فتح القائمة الرئيسية">
+        <svg class="icon-menu" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <svg class="icon-close" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+      <nav id="site-nav" class="site-nav" aria-label="القائمة الرئيسية">
+        <button
+          class="nav-close"
+          type="button"
+          aria-label="إغلاق قائمة التنقل"
+        >
+          <span aria-hidden="true">✕</span>
+        </button>
+
+        <ul>
+          <li><a href="../index.html">الرئيسية</a></li>
+          <li><a href="search.html">المحتوى</a></li>
+          <li><a href="questions.html">الأسئلة والفتاوى</a></li>
+          <li><a href="lectures.html">جدول المحاضرات</a></li>
+          <li><a href="account.html">الحساب وكلمة المرور</a></li>
+                  <li><a href="mushaf.html">المصحف الشريف</a></li>
+                  <li><a href="../khutba">تطبيق خُطبة</a></li>
+        </ul>
+      </nav>
+
+      <!-- خلفية تظهر عند فتح القائمة -->
+      <div class="nav-overlay" aria-hidden="true"></div>
+    </div>
+  </header>
+
+  <main id="main" class="site-main" aria-busy="true">
+    <div class="container">
+
+      <!-- ترويسة اللوحة -->
+      <header class="dash-intro">
+        <div>
+          <h1 style="font-size:var(--fs-xl);margin:0;">لوحة إدارة المحتوى</h1>
+          <p class="section-desc" style="margin:var(--space-1) 0 0;">كل ما تحتاجه لإدارة مواد الموقع وأسئلته من مكان واحد.</p>
+        </div>
+        <div class="dash-intro__actions">
+          <a href="../index.html" class="btn btn--ghost btn--sm">
+            <svg class="svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            الرئيسية
+          </a>
+          <a href="account.html" class="btn btn--ghost btn--sm">
+            <svg class="svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            الحساب
+          </a>
+        </div>
+      </header>
+
+      <div class="dash-skeleton" id="dash-loading" role="status" aria-live="polite" aria-label="جارٍ تجهيز لوحة الإدارة">
+        <span class="visually-hidden">جارٍ تجهيز لوحة الإدارة حسب صلاحياتك…</span>
+        <div class="dash-skeleton__attention" aria-hidden="true">
+          <span class="dash-skeleton__line dash-skeleton__line--title"></span>
+          <span class="dash-skeleton__row"></span>
+          <span class="dash-skeleton__row"></span>
+        </div>
+        <div class="dash-skeleton__shortcuts" aria-hidden="true">
+          <span></span><span></span>
+        </div>
+        <div class="dash-skeleton__stats" aria-hidden="true">
+          <span><i></i><b></b></span><span><i></i><b></b></span>
+          <span><i></i><b></b></span><span><i></i><b></b></span>
+        </div>
+        <div class="dash-skeleton__list" aria-hidden="true">
+          <span class="dash-skeleton__line dash-skeleton__line--title"></span>
+          <span class="dash-skeleton__row"></span>
+          <span class="dash-skeleton__row"></span>
+          <span class="dash-skeleton__row"></span>
+        </div>
+      </div>
+      <div class="dash-layout">
+
+        <!-- التنقل الداخلي للوحة -->
+        <nav class="dash-nav" id="dash-drawer" aria-label="أقسام لوحة الإدارة">
+          <div class="dash-drawer-head">
+            <strong>أقسام الإدارة</strong>
+            <button type="button" class="dash-drawer-close" id="dash-drawer-close" aria-label="إغلاق قائمة أقسام الإدارة">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <div class="dash-user">
+            <div>
+              <strong id="dash-user-name">—</strong>
+              <span id="dash-user-role">—</span>
+            </div>
+          </div>
+          <ul id="dash-tabs">
+<li class="dash-nav-group"><span>اليوم</span><ul><li><button type="button" data-tab="overview" aria-current="true"><svg class="svg-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg> اليوم</button></li><li><button type="button" data-tab="questions" data-questions-only><svg class="svg-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> الأسئلة والفتاوى <span class="dash-count" data-pending-count hidden>0</span></button></li></ul></li>
+<li class="dash-nav-group"><span>المحتوى</span><ul><li><button type="button" data-tab="content" data-content-only><svg class="svg-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> المواد</button></li><li><button type="button" data-tab="editor" id="editor-tab-btn" data-content-only><svg class="svg-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> إضافة مادة</button></li><li><button type="button" data-tab="categories" data-categories-only><svg class="svg-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg> التصنيفات</button></li><li><button type="button" data-tab="mushaf-playlist" data-manager-only><svg class="svg-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg> قائمة تلاوة المصحف</button></li></ul></li>
+<li class="dash-nav-group"><span>التفاعل</span><ul><li><button type="button" data-tab="lectures" data-manager-only><svg class="svg-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> جدول المحاضرات</button></li></ul></li>
+<li class="dash-nav-group"><span>التطبيق</span><ul><li data-app-releases-only><a class="dash-tab-link" href="/admin/app-releases"><svg class="svg-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg> إصدارات تطبيق خُطبة</a></li></ul></li>
+<li class="dash-nav-group"><span>الإدارة</span><ul><li><button type="button" data-tab="users" data-admin-only><svg class="svg-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> المستخدمون والدعوات</button></li><li><button type="button" data-tab="roles" data-admin-only><svg class="svg-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> الأدوار والصلاحيات</button></li><li><button type="button" data-tab="audit" data-audit-only><svg class="svg-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> سجل العمليات</button></li></ul></li>
+<li class="dash-nav-group"><span>الحساب</span><ul><li><a class="dash-tab-link" href="admin-guide.html"><svg class="svg-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg> دليل الاستخدام</a></li><li><a class="dash-tab-link" href="account.html"><svg class="svg-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> الحساب وكلمة المرور</a></li><li><a class="dash-tab-link" href="../index.html">عرض الموقع</a></li><li style="margin-block-start:var(--space-3); border-block-start:1px solid var(--color-border); padding-block-start:var(--space-2);">
+              <button type="button" data-action="logout" id="dash-tabs-logout" style="color:var(--color-danger); font-weight:700;">
+                <svg class="svg-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                تسجيل الخروج
+              </button>
+            </li></ul></li>
+</ul>
+        </nav>
+
+        <!-- الحاويات -->
+        <div id="dash-content">
+          <!-- ===== نظرة عامة ===== -->
+          <section class="dash-panel" id="panel-overview" aria-hidden="false" aria-labelledby="panel-overview-title">
+            <div class="dash-panel-head">
+              <h2 id="panel-overview-title">اليوم</h2>
+            </div>
+            <div id="overview-attention"></div><div class="overview-shortcuts" id="overview-shortcuts"></div><div class="stat-grid" id="stat-grid">
+              <!-- تُملأ بالبطاقات عبر JS -->
+            </div>
+          </section>
+
+          <section class="dash-panel" id="panel-questions" aria-hidden="true" aria-labelledby="panel-questions-title">
+            <div class="dash-panel-head">
+              <h2 id="panel-questions-title">الأسئلة والفتاوى</h2>
+            </div>
+            <div class="qa-admin-tabs">
+              <button type="button" class="btn btn--primary btn--sm" data-question-tab="pending" aria-pressed="true">معلقة <span class="dash-count" data-pending-count hidden>0</span></button>
+              <button type="button" class="btn btn--outline btn--sm" data-question-tab="answered" aria-pressed="false">الأرشيف</button>
+              <button type="button" class="btn btn--outline btn--sm" id="sheikh-remind-btn" hidden>🔔 تذكير الشيخ</button>
+            </div>
+            <p class="hint" id="sheikh-remind-status" role="status" hidden></p>
+            <div id="pending-questions-list" class="qa-list"></div>
+            <div id="answered-questions-list" class="qa-list" hidden></div>
+          </section>
+
+          <section class="dash-panel" id="panel-lectures" aria-hidden="true" aria-labelledby="panel-lectures-title">
+            <div class="dash-panel-head"><h2 id="panel-lectures-title">جدول المحاضرات</h2></div>
+            <p class="section-desc">أضف مواعيد المحاضرات أو عدّلها. تظهر المحاضرات المنشورة لزوار الموقع خلال أسبوعها.</p>
+            <form id="lecture-admin-form" class="card lecture-admin-form">
+              <input type="hidden" id="lecture-id">
+              <div class="lecture-form-grid">
+                <div class="form-group"><label for="lecture-date">التاريخ</label><input class="field" type="date" id="lecture-date" required></div>
+                <div class="form-group"><label for="lecture-time">وقت الصلاة</label><select class="field" id="lecture-time" required><option value="">اختر الصلاة</option><option value="بعد صلاة الفجر">بعد صلاة الفجر</option><option value="بعد صلاة الظهر">بعد صلاة الظهر</option><option value="بعد صلاة العصر">بعد صلاة العصر</option><option value="بعد صلاة المغرب">بعد صلاة المغرب</option><option value="بعد صلاة العشاء">بعد صلاة العشاء</option></select></div>
+                <div class="form-group"><label for="lecture-title">اسم المحاضرة</label><input class="field" id="lecture-title" maxlength="300" required></div>
+                <div class="form-group"><label for="lecture-mosque">المسجد</label><input class="field" id="lecture-mosque" maxlength="300" required></div>
+              </div>
+              <div class="editor-step__actions"><button class="btn btn--primary" type="submit" id="lecture-save">إضافة المحاضرة</button><button class="btn btn--outline" type="button" id="lecture-cancel" hidden>إلغاء التعديل</button></div>
+              <p id="lecture-admin-status" class="upload-status" role="status" aria-live="polite" hidden></p>
+            </form>
+            <div class="table-wrap" style="margin-block-start:var(--space-4);">
+              <table class="data-table"><thead><tr><th>التاريخ</th><th>وقت الصلاة</th><th>المحاضرة</th><th>المسجد</th><th>إجراءات</th></tr></thead><tbody id="lecture-admin-list"></tbody></table>
+            </div>
+          </section>
+
+          <!-- ===== إدارة المحتوى ===== -->
+          <section class="dash-panel" id="panel-content" aria-hidden="true" aria-labelledby="panel-content-title">
+            <div class="dash-panel-head">
+              <h2 id="panel-content-title">المحتوى</h2>
+              <div class="list-toolbar">
+                <label class="visually-hidden" for="content-filter">بحث في المحتوى</label>
+                <input type="search" id="content-filter" class="field" placeholder="بحث بالعنوان أو المؤلف…">
+                <button type="button" class="btn btn--primary btn--sm" id="btn-new-content">إضافة مادة</button>
+              </div>
+            </div>
+            <div class="table-wrap content-table-wrap">
+              <nav class="content-pagination" id="content-pagination" aria-label="صفحات المحتوى" hidden></nav>
+              <div class="content-horizontal-scroll" id="content-horizontal-scroll" role="region" aria-label="شريط تمرير الجدول أفقياً" tabindex="0" hidden>
+                <div class="content-horizontal-scroll__spacer" id="content-horizontal-scroll-spacer"></div>
+              </div>
+              <table class="data-table" id="content-table">
+                <thead>
+                  <tr>
+                    <th scope="col">العنوان</th>
+                    <th scope="col">التصنيف</th>
+                    <th scope="col">الحالة</th>
+                    <th scope="col">المدة</th>
+                    <th scope="col">التاريخ</th>
+                    <th scope="col">إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody id="content-tbody"></tbody>
+              </table>
+            </div>
+            <button type="button" class="btn btn--outline content-load-more" id="content-load-more" hidden>تحميل المزيد من المواد</button>
+          </section>
+
+          <!-- ===== محرر المادة: إضافة / تعديل (FR-010 / FR-011 / AF-001) ===== -->
+          <section class="dash-panel" id="panel-editor" aria-hidden="true" aria-labelledby="panel-editor-title">
+            <div class="dash-panel-head">
+              <h2 id="panel-editor-title">إضافة مادة جديدة</h2>
+            </div>
+
+            <div class="alert alert--success" id="editor-alert" role="alert" aria-live="assertive" hidden></div>
+
+            <details class="admin-guide"><summary class="admin-guide__summary">مساعدة: كيف أحصل على رابط الصوت أو PDF؟</summary><section aria-labelledby="admin-guide-title">
+              <div class="admin-guide__head">
+                <div>
+                  <p class="admin-guide__eyebrow">دليل الروابط المباشرة</p>
+                  <h3 id="admin-guide-title">كيف تحصل على رابط الصوت أو PDF؟</h3>
+                </div>
+                <span class="admin-guide__badge">مهم</span>
+              </div>
+              <p class="admin-guide__intro">استخدم رابطًا عامًا مباشرًا؛ لا تستخدم رابط صفحة المعاينة. افتح القسم المناسب للاطلاع على الخطوات المصورة.</p>
+              <div class="admin-guide__grid">
+                <details class="admin-guide__card">
+                  <summary>أرشيف الإنترنت</summary>
+                  <ol class="admin-guide__steps">
+                    <li><img src="../assets/images/guide/step1.svg" alt="خطوة 1: فتح أرشيف الإنترنت ورفع الملف" loading="lazy"><span>افتح أرشيف الإنترنت، ارفع الملف، ثم املأ العنوان والوصف والبيانات المطلوبة.</span></li>
+                    <li><img src="../assets/images/guide/step2.svg" alt="خطوة 2: تعبئة بيانات الملف في أرشيف الإنترنت" loading="lazy"><span>أكمل بيانات العنصر وانتظر انتهاء الرفع والمعالجة.</span></li>
+                    <li><img src="../assets/images/guide/step3.svg" alt="خطوة 3: فتح خيارات التنزيل في أرشيف الإنترنت" loading="lazy"><span>افتح صفحة العنصر، مرر إلى <strong>خيارات التنزيل</strong>، ثم اضغط بزر الماوس الأيمن على صيغة الملف المطلوبة.</span></li>
+                    <li><img src="../assets/images/guide/step4.svg" alt="خطوة 4: نسخ عنوان رابط الملف" loading="lazy"><span>اختر <strong>نسخ عنوان الرابط</strong> والصق العنوان في حقل رابط الصوت أو PDF هنا.</span></li>
+                  </ol>
+                </details>
+                <details class="admin-guide__card">
+                  <summary>قرص جوجل</summary>
+                  <ol class="admin-guide__steps admin-guide__steps--drive">
+                    <li><span>ارفع الملف إلى قرص جوجل ثم اضغط عليه بزر الماوس الأيمن واختر <strong>مشاركة</strong>.</span></li>
+                    <li><span>غيّر الصلاحية من <strong>مقيّد</strong> إلى <strong>أي شخص لديه الرابط</strong>، واجعل الدور مشاهدة فقط.</span></li>
+                    <li><span>اضغط <strong>نسخ الرابط</strong> والصق الرابط في حقل الصوت أو PDF. سيحوّل النظام تلقائيًا رابط العرض إلى رابط تنزيل مباشر.</span></li>
+                  </ol>
+                  <p class="admin-guide__note">يجب أن يكون الملف عامًا؛ الروابط التي تتطلب تسجيل الدخول لن تعمل للمستخدمين.</p>
+                </details>
+              </div>
+            </section></details>
+
+            <form id="content-form" novalidate>
+              <!-- حقل سري معلومة داخلياً -->
+              <input type="hidden" id="cf-id" name="id">
+
+              <div class="editor-step is-active" data-editor-step="1">
+                <p class="editor-step__label">الخطوة 1 من 3: رفع الملفات الصوتية والمرفقات</p>
+                <div class="form-group">
+                  <label for="cf-audio">رابط الملف الصوتي</label>
+                  <input type="url" id="cf-audio" name="audioUrl" class="field" maxlength="2000" placeholder="https://media.mohamedalahadi.com/audio/...mp3" inputmode="url" aria-describedby="cf-audio-hint">
+                  <p class="hint" id="cf-audio-hint">اختر ملفاً صوتياً من جهازك، وسيُرفع إلى مساحة تخزين الموقع ويُضاف رابطه تلقائياً. الحد الأقصى 500 ميغابايت.</p>
+                  <div class="archive-upload-actions">
+                    <button type="button" class="btn btn--outline" id="cf-archive-upload">اختيار ملف صوتي ورفعه</button>
+                    <span class="hint">يمكنك أيضاً لصق رابط صوت مباشر في الحقل أعلاه.</span>
+                  </div>
+                  <p class="upload-status" id="cf-audio-upload-status" role="status" aria-live="polite" hidden></p>
+                  <p class="field-error-msg" id="err-cf-audio"></p>
+                  <div id="ai-audio-box" class="ai-audio-box" hidden style="margin-top:.85rem;padding:1rem;border-radius:12px;background:rgba(200,157,84,.08);border:1px dashed var(--accent,#c89d54)">
+                    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;margin-bottom:.65rem"><strong style="color:var(--primary,#0f2137);font-size:.95rem">✨ المساعد الذكي (Gemini 2.5 Flash)</strong><span id="ai-audio-status" style="font-size:.85rem;color:var(--text-muted,#555)">ارفع الملف الصوتي أولاً لتوليد البيانات تلقائياً</span></div>
+                    <div style="display:flex;flex-wrap:wrap;gap:.5rem"><button type="button" id="btn-ai-full" class="btn btn--primary btn--sm" style="flex:1 1 220px">✨ توليد العنوان والوصف + تفريغ النص الكامل (Markdown)</button><button type="button" id="btn-ai-meta" class="btn btn--outline btn--sm" style="flex:1 1 180px">⚡ توليد العنوان والوصف والـ Tags فقط</button></div>
+                    <div style="margin-top:.6rem"><button type="button" id="btn-ai-health" class="btn btn--outline btn--sm">فحص مفتاح Gemini</button></div>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="cf-duration">المدة (بالثواني)</label>
+                  <input type="number" id="cf-duration" name="duration" class="field" min="0" step="1" inputmode="numeric" aria-describedby="cf-duration-hint">
+                  <p class="hint" id="cf-duration-hint" aria-live="polite">ستُحسب تلقائيًا عند إدخال رابط صوت مباشر، ويمكن تعديلها يدويًا عند تعذر القراءة.</p>
+                </div>
+              <div class="form-group">
+                <label for="cf-pdf">رابط ملف PDF</label>
+                <input type="url" id="cf-pdf" name="pdf" class="field" maxlength="2000" placeholder="https://media.mohamedalahadi.com/books/...pdf" inputmode="url">
+                <p class="hint">اختر ملف PDF من جهازك، وسيُرفع إلى مساحة تخزين الموقع ويُضاف رابطه تلقائياً.</p>
+                <button type="button" class="btn btn--outline" id="cf-archive-upload-pdf">اختيار PDF ورفعه</button>
+                <p class="upload-status" id="cf-pdf-upload-status" role="status" aria-live="polite" hidden></p>
+              </div>
+
+              <div class="editor-step__actions">
+                <button type="button" class="btn btn--primary" data-step-next="1">التالي</button>
+              </div>
+              </div>
+
+              <div class="editor-step" data-editor-step="2" hidden>
+                <p class="editor-step__label">الخطوة 2 من 3: معلومات المادة ونوع الملف</p>
+              <div class="grid grid--content">
+                <div class="form-group">
+                  <label for="cf-title">العنوان <span class="req">*</span></label>
+                  <input type="text" id="cf-title" name="title" class="field" required aria-required="true" maxlength="150">
+                  <p class="field-error-msg" id="err-cf-title">العنوان مطلوب.</p>
+                  <div id="ai-suggested-titles" class="ai-suggested-titles" hidden aria-label="عناوين مقترحة"></div>
+                </div>
+                <div class="form-group">
+                  <label for="cf-author">المؤلف <span class="req">*</span></label>
+                  <input type="text" id="cf-author" name="author" class="field" required aria-required="true" maxlength="100">
+                  <p class="field-error-msg" id="err-cf-author">المؤلف مطلوب.</p>
+                </div>
+              </div>
+
+              <div class="grid grid--content">
+                <div class="form-group">
+                  <label for="cf-category">التصنيف <span class="req">*</span></label>
+                  <select id="cf-category" name="category" class="field" required aria-required="true">
+                    <!-- تملأ عبر JS -->
+                  </select>
+                  <p class="field-error-msg" id="err-cf-category">اختر تصنيفاً.</p>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="cf-description">الوصف</label>
+                <textarea id="cf-description" name="description" class="field" rows="4" maxlength="1000"></textarea>
+              </div>
+              <div class="grid grid--content">
+                <div class="form-group">
+                  <label for="cf-keywords">الكلمات المفتاحية</label>
+                  <input type="text" id="cf-keywords" name="keywords" class="field" placeholder="الكلمة1, الكلمة2, كلمة3" aria-describedby="cf-keywords-hint">
+                  <p class="hint" id="cf-keywords-hint">افصل بين الكلمات بفاصلة.</p>
+                </div>
+                <div class="form-group">
+                  <label for="cf-date">تاريخ النشر</label>
+                  <input type="date" id="cf-date" name="pubDate" class="field">
+                </div>
+              </div>
+
+              <div class="grid grid--content">
+                <div class="form-group">
+                  <label for="cf-type">نوع المادة</label>
+                  <select id="cf-type" name="type" class="field">
+                    <option value="audio">مادة صوتية</option>
+                    <option value="article">مقال مكتوب</option>
+                    <option value="book">كتاب PDF</option>
+                  </select>
+                </div>
+
+
+              </div>
+
+              <details class="advanced-options"><summary>خيارات متقدمة</summary><div class="form-group">
+                <label for="cf-archive-url">رابط النسخة الاحتياطية (اختياري)</label>
+                <input type="url" id="cf-archive-url" name="archiveUrl" class="field" maxlength="2000" placeholder="https://archive.org/download/.../media.mp3" inputmode="url" aria-describedby="cf-archive-hint">
+                <p class="hint" id="cf-archive-hint">إذا تعذر الرفع الأساسي، يحاول النظام حفظ الملفات حتى 90 ميغابايت في أرشيف الإنترنت ويضع الرابط الاحتياطي هنا تلقائياً.</p>
+              </div>
+              <div class="editor-step__actions">
+                <button type="button" class="btn btn--outline" data-step-prev="2">السابق</button>
+                <button type="button" class="btn btn--primary" data-step-next="2">التالي</button>
+              </div>
+              </div>
+
+              <div class="editor-step" data-editor-step="3" hidden>
+                <p class="editor-step__label">الخطوة 3 من 3: النص والحفظ</p>
+              <div class="form-group">
+                <label for="cf-body">نص المادة</label>
+                <div class="markdown-toolbar" role="toolbar" aria-label="أدوات تنسيق Markdown">
+                  <button type="button" data-md-insert="## عنوان رئيسي\n">H2 عنوان</button><button type="button" data-md-insert="### عنوان فرعي\n">H3 فرعي</button><button type="button" data-md-wrap="**">B عريض</button><button type="button" data-md-insert="> ﴿ آية / اقتباس ﴾\n">﴿ آية/اقتباس ﴾</button><button type="button" data-md-insert="- قائمة نقطية\n">• قائمة</button><button type="button" data-md-insert="\n---\n">― فاصل</button><button type="button" id="btn-md-preview" aria-pressed="false">👁️ معاينة التنسيق</button>
+                </div>
+                <textarea id="cf-body" name="body" class="field" rows="5" placeholder="ضع كل فقرة في سطر مستقل"></textarea>
+                <p class="hint">اكتب النص مباشرة أو استخدم أدوات Markdown لإضافة العناوين والاقتباسات والقوائم.</p>
+                <div id="cf-body-preview" class="markdown-preview reading-content" hidden></div>
+              </div>
+
+              <fieldset class="reading-settings">
+                <legend>تنسيق نص المادة للقارئ</legend>
+                <p class="hint">هذه قيم البداية التي يراها المستخدم. يستطيع القارئ تعديلها بسهولة من صفحة المادة.</p>
+                <div class="grid grid--content">
+                  <div class="form-group">
+                    <label for="cf-font-size">حجم الخط الافتراضي</label>
+                    <select id="cf-font-size" class="field">
+                      <option value="1">صغير</option>
+                      <option value="1.125" selected>مريح</option>
+                      <option value="1.25">كبير</option>
+                      <option value="1.5">كبير جداً</option>
+                      <option value="1.75">الأكبر</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="cf-line-height">المسافة بين السطور</label>
+                    <select id="cf-line-height" class="field">
+                      <option value="1.7">قريبة</option>
+                      <option value="2" selected>مريحة</option>
+                      <option value="2.4">واسعة</option>
+                      <option value="2.8">واسعة جداً</option>
+                      <option value="3.2">الأوسع</option>
+                    </select>
+                  </div>
+                </div>
+              </fieldset>
+
+              <div class="form-group publication-state">
+                <label for="cf-status">حالة المادة عند الحفظ</label>
+                <select id="cf-status" name="status" class="field">
+                  <option value="published">منشور — يظهر للزوار</option>
+                  <option value="draft">مسودة — محفوظ للتحرير ولا يظهر للزوار</option>
+                  <option value="archived">مؤرشف — محفوظ في الإدارة ومخفي عن الزوار</option>
+                </select>
+                <p class="hint" id="cf-status-description" aria-live="polite">تظهر المادة المنشورة للزوار في الموقع.</p>
+              </div>
+
+              <div class="form-group" style="display:flex;gap:var(--space-2);flex-wrap:wrap;">
+                <button type="button" class="btn btn--outline" data-step-prev="3">السابق</button>
+                <button type="submit" class="btn btn--primary" id="cf-submit">حفظ المادة</button>
+                <button type="button" class="btn btn--outline" id="cf-reset">إلغاء / مسح النموذج</button>
+              </div>
+              </div>
+            </form>
+          </section>
+
+          <!-- ===== التصنيفات ===== -->
+          <section class="dash-panel" id="panel-categories" aria-hidden="true" aria-labelledby="panel-categories-title">
+            <div class="dash-panel-head">
+              <h2 id="panel-categories-title">إدارة التصنيفات</h2>
+            </div>
+            <!-- نموذج إضافة تصنيف -->
+            <form id="category-form" class="list-toolbar" style="margin-block-end:var(--space-4);">
+              <label class="visually-hidden" for="new-category">اسم التصنيف الجديد</label>
+              <input type="text" id="new-category" class="field" placeholder="اسم التصنيف الجديد…" required maxlength="50">
+              <button type="submit" class="btn btn--primary btn--sm">إضافة</button>
+            </form>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">التصنيف</th>
+                    <th scope="col">عدد المواد</th>
+                    <th scope="col">إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody id="categories-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="dash-panel" id="panel-mushaf-playlist" aria-hidden="true" aria-labelledby="panel-mushaf-playlist-title">
+            <div class="dash-panel-head"><h2 id="panel-mushaf-playlist-title">قائمة تلاوة سورة البقرة</h2></div>
+            <p class="section-desc">تُجمع الأجزاء الصوتية المنشورة والمصنفة «تلاوة سورة البقرة» في قائمة واحدة. تُرتب حسب أرقام الآيات، ويشغّل المصحف الجزء التالي عند انتهاء الحالي.</p>
+            <div class="card" style="padding:var(--space-4);margin-block-end:var(--space-4);">
+              <p style="margin-block-start:0;">استيراد الأجزاء الحالية من مكتبة الموقع. سيُصحح هذا الإجراء العناوين والأوصاف التي تحتوي على كلمة «تفسير» إلى بيانات تلاوة مطابقة للمحتوى، ويربط ملفاتها بالقائمة دون إعادة رفعها.</p>
+              <button class="btn btn--primary" type="button" id="mushaf-playlist-import">استيراد تلاوات سورة البقرة الموجودة</button>
+              <p id="mushaf-playlist-status" class="upload-status" role="status" aria-live="polite" hidden></p>
+            </div>
+            <div class="grid grid--content card" style="padding:var(--space-4);margin-block-end:var(--space-4);">
+              <div class="form-group">
+                <label for="mushaf-playlist-material">إضافة تسجيل صوتي منشور</label>
+                <select class="field" id="mushaf-playlist-material"><option value="">اختر تسجيلاً صوتياً…</option></select>
+              </div>
+              <div class="form-group"><label for="mushaf-playlist-start">من الآية</label><input class="field" id="mushaf-playlist-start" type="number" min="1" max="286" inputmode="numeric"></div>
+              <div class="form-group"><label for="mushaf-playlist-end">إلى الآية</label><input class="field" id="mushaf-playlist-end" type="number" min="1" max="286" inputmode="numeric"></div>
+              <div class="form-group" style="align-self:end;"><button class="btn btn--outline" id="mushaf-playlist-add" type="button">إضافة للقائمة</button></div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th scope="col">التسجيل</th><th scope="col">من آية</th><th scope="col">إلى آية</th><th scope="col">إزالة</th></tr></thead>
+                <tbody id="mushaf-playlist-tbody"></tbody>
+              </table>
+            </div>
+            <div class="form-group" style="margin-block-start:var(--space-4);"><button class="btn btn--primary" id="mushaf-playlist-save" type="button">حفظ القائمة</button></div>
+          </section>
+
+          <!-- ===== المستخدمون (Admin فقط) ===== -->
+          <section class="dash-panel" id="panel-users" aria-hidden="true" aria-labelledby="panel-users-title">
+            <div class="dash-panel-head">
+              <h2 id="panel-users-title">إدارة المستخدمين</h2>
+            </div>
+            <div class="grid grid--content" style="margin-block-end:var(--space-4);">
+              <div class="form-group">
+                <label for="invite-username">دعوة مسؤول جديد — قفل على اسم مستخدم أو رقم هاتف (اختياري)</label>
+                <input type="text" id="invite-username" class="field" maxlength="40" dir="ltr" placeholder="+249xxxxxxxxx أو username.example">
+                <p class="hint">اتركه فارغاً ليختار المدعو بنفسه رقم هاتفه أو اسم مستخدم بحروف، أو اكتب اسماً/رقماً لقفل الدعوة عليه فلا يقبل غيره. الرابط صالح مرة واحدة لمدة 48 ساعة، ويختار المدعو كلمة مروره بنفسه، ويصلك طلبه هنا للموافقة وتحديد الدور.</p>
+              </div>
+              <div class="form-group" style="align-self:end;">
+                <button type="button" class="btn btn--primary" id="invite-create">إنشاء رابط دعوة</button>
+              </div>
+              <div class="form-group" id="invite-link-wrap" hidden>
+                <label for="invite-link">رابط الدعوة — انسخه وأرسله للمدعو</label>
+                <input type="text" id="invite-link" class="field" readonly dir="ltr">
+              </div>
+              <div class="form-group" id="invite-copy-wrap" style="align-self:end;" hidden>
+                <button type="button" class="btn btn--outline" id="invite-copy">نسخ الرابط</button>
+              </div>
+            </div>
+            <form id="user-form" class="grid grid--content" style="margin-block-end:var(--space-4);">
+              <div class="form-group">
+                <label for="new-user-name">الاسم</label>
+                <input type="text" id="new-user-name" class="field" required maxlength="80" aria-required="true">
+              </div>
+              <div class="form-group">
+                <label for="new-user-username">اسم المستخدم</label>
+                <input type="text" id="new-user-username" class="field" required maxlength="40" aria-required="true">
+              </div>
+              <div class="form-group">
+                <label for="new-user-password">كلمة المرور</label>
+                <input type="password" id="new-user-password" class="field" autocomplete="new-password" required aria-required="true"
+                       aria-describedby="new-pass-hint">
+                <p class="hint" id="new-pass-hint">8+ أحرف مع رقم وحرف كبير.</p>
+              </div>
+              <div class="form-group">
+                <label for="new-user-role">الدور</label>
+                <select id="new-user-role" class="field">
+                  <option value="admin">مدير النظام (المالك)</option>
+                  <option value="site_admin">مدير الموقع</option>
+                  <option value="manager">مدير المحتوى</option>
+                  <option value="app_developer">مطور تطبيقي</option>
+                  <option value="sheikh">الشيخ</option>
+                  <option value="viewer">مشاهد فقط</option>
+                </select>
+              </div>
+              <div class="form-group" style="align-self:end;">
+                <button type="submit" class="btn btn--primary">إضافة مستخدم</button>
+              </div>
+            </form>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">الاسم</th>
+                    <th scope="col">اسم المستخدم</th>
+                    <th scope="col">الدور</th>
+                    <th scope="col">الحالة</th>
+                    <th scope="col">إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody id="users-tbody"></tbody>
+              </table>
+            </div>
+            <div id="user-permissions-editor" hidden style="margin-block-start:var(--space-4);"></div>
+          </section>
+
+          <!-- ===== الأدوار (Admin فقط) ===== -->
+          <section class="dash-panel" id="panel-roles" aria-hidden="true" aria-labelledby="panel-roles-title">
+            <div class="dash-panel-head">
+              <h2 id="panel-roles-title">الأدوار والصلاحيات</h2>
+            </div>
+            <p class="hint">الدور مجموعة صلاحيات. عدّل صلاحيات أي دور مدمج أو مخصص عدا مدير النظام، أو أنشئ دوراً مخصصاً جديداً فيظهر فوراً في قوائم إسناد المستخدمين واعتماد الدعوات. لتعديل صلاحيات حساب بعينه دون تغيير دوره، استخدم زر «صلاحيات» بجانب الحساب في قسم المستخدمين.</p>
+            <form id="role-create-form" class="grid grid--content" style="margin-block-end:var(--space-4);">
+              <div class="form-group">
+                <label for="new-role-label">اسم الدور الجديد</label>
+                <input type="text" id="new-role-label" class="field" maxlength="60" placeholder="مثال: شيخ ومحرر محتوى" required>
+              </div>
+              <fieldset class="form-group" style="border:0;padding:0;margin:0;">
+                <legend>صلاحيات الدور الجديد</legend>
+                <div id="new-role-permissions"></div>
+              </fieldset>
+              <div class="form-group" style="align-self:end;">
+                <button type="submit" class="btn btn--primary">إنشاء الدور</button>
+              </div>
+            </form>
+            <div id="roles-list"></div>
+          </section>
+
+          <!-- ===== سجل العمليات (Admin فقط – FR-019 / SEC-012) ===== -->
+          <section class="dash-panel" id="panel-audit" aria-hidden="true" aria-labelledby="panel-audit-title">
+            <div class="dash-panel-head">
+              <h2 id="panel-audit-title">سجل العمليات </h2>
+              <div class="list-toolbar">
+                <label class="visually-hidden" for="audit-filter">تصفية السجل</label>
+                <input type="search" id="audit-filter" class="field" placeholder="تصفية…" aria-label="تصفية سجل العمليات">
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">الزمن</th>
+                    <th scope="col">المستخدم</th>
+                    <th scope="col">الإجراء</th>
+                    <th scope="col">الكيان</th>
+                    <th scope="col">النتيجة</th>
+                  </tr>
+                </thead>
+                <tbody id="audit-tbody"></tbody>
+              </table>
+              <p class="dash-empty" id="audit-empty" hidden>لا توجد سجلات.</p>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="dash-drawer-overlay" id="dash-drawer-overlay" hidden></div>
+  <nav class="dash-mobile-bar" aria-label="تنقل الإدارة السريع">
+    <button type="button" data-mobile-tab="overview" aria-current="true"><span class="dash-mobile-icon" aria-hidden="true"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></span><span class="dash-mobile-label">اليوم</span></button>
+    <button type="button" data-mobile-tab="content" data-content-only><span class="dash-mobile-icon" aria-hidden="true"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span><span class="dash-mobile-label">المواد</span></button>
+    <button type="button" class="dash-mobile-add" data-mobile-tab="editor" data-content-only aria-label="إضافة مادة"><span class="dash-mobile-icon" aria-hidden="true"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="dash-mobile-label">إضافة</span></button>
+    <button type="button" data-mobile-tab="questions" data-questions-only><span class="dash-mobile-icon" aria-hidden="true"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 8v4M12 16h.01"/></svg></span><span class="dash-mobile-label">الأسئلة</span><b class="dash-count" data-pending-count hidden>0</b></button>
+    <button type="button" id="dash-more-btn" aria-expanded="false" aria-controls="dash-drawer" aria-label="فتح قائمة أقسام الإدارة"><span class="dash-mobile-icon" aria-hidden="true"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><span class="dash-mobile-label">المزيد</span></button>
+  </nav>
+<!-- ===== نافذة تأكيد الجمل (Delete/Archive confirmations) ===== -->
+  <div class="modal-backdrop" id="confirm-modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-desc">
+    <div class="modal" tabindex="-1">
+      <h3 id="modal-title">تأكيد الإجراء</h3>
+      <p id="modal-desc"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn--outline" id="modal-cancel">إلغاء</button>
+        <button type="button" class="btn btn--danger" id="modal-confirm">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <input class="visually-hidden" type="file" id="cf-media-file" tabindex="-1" aria-hidden="true">
+
+  <!-- منطقة الإشعارات -->
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <!-- التسجيل لا يجب أن يكون متاحاً للجمهور -->
+  <footer class="site-footer admin-footer">
+    <div class="container admin-footer__inner">
+      <div class="admin-footer__brand">
+        <strong>موقع الشيخ محمد أحمد الهادي الكرار</strong>
+        <p>لوحة إدارة المحتوى والأسئلة والمحاضرات.</p>
+      </div>
+      <nav class="admin-footer__links" aria-label="روابط سريعة في لوحة الإدارة">
+        <a href="../index.html">عرض الموقع</a>
+        <a href="account.html">الحساب وكلمة المرور</a>
+        <a href="admin-guide.html">دليل الاستخدام</a>
+        <a href="mailto:support@mohamedalahadi.com">الدعم الفني</a>
+      </nav>
+      <p class="admin-footer__copy">© <span id="year">2026</span> جميع الحقوق محفوظة</p>
+    </div>
+  </footer>
+
+  <!-- التذييل -->
+  <script type="module" src="../assets/js/main.js?v=20261213-admin-guide" defer></script>
+</body>
+</html>

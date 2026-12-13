@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#14253e">
+  <title>دعوة انضمام للإدارة | موقع الشيخ محمد أحمد الهادي الكرار</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="../assets/css/style.css?v=20261210-mushaf-playlist">
+  <link rel="icon" type="image/png" href="../assets/images/logo.png">
+</head>
+
+<body data-page="invite" data-base="../">
+  <main id="main" class="site-main auth-page" aria-labelledby="invite-title">
+    <section class="auth-card" aria-labelledby="invite-title">
+      <header>
+        <img src="../assets/images/logo.png" alt="شعار الموقع الرسمي للشيخ محمد أحمد الهادي الكرار" class="brand-mark" width="56" height="56">
+        <h1 id="invite-title">دعوة انضمام للإدارة</h1>
+        <p>أدخل بياناتك واختر كلمة مرورك بنفسك. سيصل طلبك إلى مدير الموقع، ولن تتمكن من تسجيل الدخول إلا بعد اعتماده وتحديد دورك.</p>
+      </header>
+
+      <p class="hint" id="invite-status" role="status">جارٍ التحقق من رابط الدعوة…</p>
+
+      <form id="invite-form" novalidate hidden>
+        <div class="form-group">
+          <label for="invite-name">الاسم الكامل <span class="req" aria-label="مطلوب">*</span></label>
+          <input type="text" id="invite-name" class="field" autocomplete="name" required maxlength="80" aria-required="true">
+        </div>
+        <div class="form-group">
+          <label for="invite-username">اسم المستخدم — رقم هاتفك أو اسم بحروف <span class="req" aria-label="مطلوب">*</span></label>
+          <input type="text" id="invite-username" class="field" autocomplete="username" required maxlength="40" dir="ltr" aria-required="true" placeholder="+249xxxxxxxxx أو bakri.hafiz" aria-describedby="invite-username-hint">
+          <p class="hint" id="invite-username-hint">اختر ما ستسجل به الدخول لاحقاً: رقم هاتفك بصيغة دولية، أو اسماً بحروف إنجليزية يبدأ بحرف (3–30 حرفاً) مع أرقام ونقطة وشرطة سفلية، دون مسافات.</p>
+        </div>
+        <div class="form-group">
+          <label for="invite-password">كلمة المرور <span class="req" aria-label="مطلوب">*</span></label>
+          <input type="password" id="invite-password" class="field" autocomplete="new-password" required aria-required="true" aria-describedby="invite-pass-hint">
+          <p class="hint" id="invite-pass-hint">8 أحرف على الأقل، مع حرف كبير ورقم. لا تشاركها مع أي شخص، حتى مدير الموقع.</p>
+        </div>
+        <div class="form-group">
+          <label for="invite-password-confirm">تأكيد كلمة المرور <span class="req" aria-label="مطلوب">*</span></label>
+          <input type="password" id="invite-password-confirm" class="field" autocomplete="new-password" required aria-required="true">
+        </div>
+        <p class="hint" id="invite-error" role="alert" hidden style="color:var(--color-danger);font-weight:600;"></p>
+        <div class="form-group">
+          <button type="submit" class="btn btn--primary" id="invite-submit" style="width:100%;margin-block-start:var(--space-3);">إرسال طلب الانضمام</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var token = new URLSearchParams(location.search).get("token") || "";
+      var statusEl = document.getElementById("invite-status");
+      var form = document.getElementById("invite-form");
+      var errorEl = document.getElementById("invite-error");
+      var usernameInput = document.getElementById("invite-username");
+
+      function showError(message) {
+        errorEl.textContent = message;
+        errorEl.hidden = false;
+      }
+
+      if (!token) {
+        statusEl.textContent = "رابط الدعوة غير صالح. اطلب رابطاً جديداً من مدير الموقع.";
+        return;
+      }
+
+      fetch("/api/auth/invite?token=" + encodeURIComponent(token))
+        .then(function (res) { return res.json().then(function (data) { return { ok: res.ok, data: data }; }); })
+        .then(function (result) {
+          if (!result.ok || !result.data.valid) {
+            statusEl.textContent = (result.data && result.data.error) || "رابط الدعوة غير صالح أو منتهي الصلاحية.";
+            return;
+          }
+          if (result.data.intendedUsername) {
+            usernameInput.value = result.data.intendedUsername;
+            usernameInput.readOnly = true;
+            document.getElementById("invite-username-hint").textContent =
+              "هذه الدعوة مقفولة على اسم المستخدم هذا؛ ستسجل به الدخول بعد الاعتماد.";
+          }
+          statusEl.hidden = true;
+          form.hidden = false;
+        })
+        .catch(function () {
+          statusEl.textContent = "تعذر التحقق من رابط الدعوة. تحقق من الاتصال ثم أعد تحميل الصفحة.";
+        });
+
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        errorEl.hidden = true;
+        var name = document.getElementById("invite-name").value.trim();
+        var username = usernameInput.value.trim();
+        var password = document.getElementById("invite-password").value;
+        var confirm = document.getElementById("invite-password-confirm").value;
+        if (!name || !username) { showError("الاسم واسم المستخدم مطلوبان."); return; }
+        if (password.length < 8 || !/[A-Z\u0621-\u064a]/.test(password) || !/[0-9]/.test(password)) {
+          showError("كلمة المرور يجب ألا تقل عن 8 أحرف وتحتوي على حرف كبير ورقم.");
+          return;
+        }
+        if (password !== confirm) { showError("كلمتا المرور غير متطابقتين."); return; }
+
+        var submit = document.getElementById("invite-submit");
+        submit.disabled = true;
+        fetch("/api/auth/invite/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: token, name: name, username: username, password: password })
+        })
+          .then(function (res) { return res.json().then(function (data) { return { ok: res.ok, data: data }; }); })
+          .then(function (result) {
+            if (!result.ok) {
+              showError((result.data && result.data.error) || "تعذر إرسال الطلب. حاول مرة أخرى.");
+              submit.disabled = false;
+              return;
+            }
+            form.hidden = true;
+            statusEl.hidden = false;
+            statusEl.textContent = "تم إرسال طلبك بنجاح. حسابك الآن بانتظار موافقة مدير الموقع وتحديد دورك، وبعد الاعتماد يمكنك تسجيل الدخول باسم المستخدم الذي اخترته وكلمة المرور التي اخترتها.";
+          })
+          .catch(function () {
+            showError("تعذر الاتصال بالخادم. تحقق من الاتصال وحاول مرة أخرى.");
+            submit.disabled = false;
+          });
+      });
+    })();
+  </script>
+</body>
+
+</html>
