@@ -895,33 +895,49 @@ function sessionHasPermission(session, permission) {
   return sessionPermissions(session).includes(permission);
 }
 
-/* تنبيه تحديث شكل الإدارة: يظهر مرة واحدة لكل حساب إداري/تشغيلي، لا للزائر ولا للمشاهد */
-const ADMIN_NOTICE_VERSION = "admin-ux-2026-12-13";
-function adminNoticeStorageKey(session) {
-  return `dsacms:admin-notice:${ADMIN_NOTICE_VERSION}:${session?.id || session?.username || "account"}`;
+/* بيانات إصدار تطبيق الإدارة من الخادم GET /api/admin-app/release:
+   مصدرها الوحيد ثابت الإصدار في _worker.js، ويقرأها التطبيق نفسه للتحقق من تحديث. */
+let adminAppReleasePromise = null;
+function loadAdminAppRelease() {
+  if (!adminAppReleasePromise) {
+    adminAppReleasePromise = fetchApi("/admin-app/release")
+      .then((data) => (data && data.version && data.downloadUrl ? data : null))
+      .catch(() => null);
+  }
+  return adminAppReleasePromise;
+}
+
+/* تنبيه إصدار تطبيق الإدارة: يظهر مرة واحدة لكل حساب ولكل إصدار، لا للزائر ولا للمشاهد */
+function adminNoticeVersion(release) {
+  return `admin-app-${release.version}`;
+}
+function adminNoticeStorageKey(session, release) {
+  return `dsacms:admin-notice:${adminNoticeVersion(release)}:${session?.id || session?.username || "account"}`;
 }
 function isAdminNoticeEligible(session) {
   if (!session?.token) return false;
   if (normalizeRole(session.role) === "viewer") return false;
   return sessionPermissions(session).length > 0;
 }
-async function markAdminNoticeSeen(session) {
-  try { localStorage.setItem(adminNoticeStorageKey(session), "1"); } catch (_) {}
+async function markAdminNoticeSeen(session, release) {
+  try { localStorage.setItem(adminNoticeStorageKey(session, release), "1"); } catch (_) {}
   const current = getSession();
-  if (current) store.write(STORE.session, { ...current, adminNoticeSeen: ADMIN_NOTICE_VERSION });
+  if (current) store.write(STORE.session, { ...current, adminNoticeSeen: adminNoticeVersion(release) });
   try {
     await fetchApi("/auth/admin-notice-seen", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ version: ADMIN_NOTICE_VERSION }),
+      body: JSON.stringify({ version: adminNoticeVersion(release) }),
     });
   } catch (_) { /* الحفظ المحلي يمنع التكرار على هذا الجهاز إن تعذر الخادم */ }
 }
-function maybeShowAdminNotice(session) {
+async function maybeShowAdminNotice(session) {
   if (!isAdminNoticeEligible(session)) return;
-  if (session.adminNoticeSeen === ADMIN_NOTICE_VERSION) return;
+  const release = await loadAdminAppRelease();
+  if (!release) return;
+  if (session.adminNoticeSeen === adminNoticeVersion(release)) return;
   try {
-    if (localStorage.getItem(adminNoticeStorageKey(session))) return;
+    if (localStorage.getItem(adminNoticeStorageKey(session, release))) return;
   } catch (_) {}
   if (document.querySelector(".admin-notice")) return;
   const box = document.createElement("section");
@@ -933,23 +949,47 @@ function maybeShowAdminNotice(session) {
     <button type="button" class="admin-notice__close" aria-label="إغلاق التنبيه">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
     </button>
-    <h2 id="admin-notice-title">تم تحديث لوحة الإدارة</h2>
-    <p id="admin-notice-text">حسّنا مظهر لوحة الإدارة وطريقة استخدامها، ولا سيما من الهاتف، لتيسير الوصول إلى الأقسام والمهام اليومية. وإذا واجهتم ما يختلف عما اعتدتموه، فتفضلوا بمراجعة دليل الاستخدام.</p>
+    <p class="admin-notice__eyebrow">تطبيق الإدارة للأندرويد</p>
+    <h2 id="admin-notice-title">إصدار جديد جاهز: ${escapeHTML(release.version)}</h2>
+    <div id="admin-notice-text">
+      <p>الجديد في هذا الإصدار:</p>
+      <ul class="admin-notice__list">${(release.whatsNew || []).map((item) => `<li>${escapeHTML(item)}</li>`).join("")}</ul>
+    </div>
     <div class="admin-notice__actions">
-      <button type="button" class="btn btn--primary" data-admin-notice-done>تم</button>
-      <button type="button" class="btn btn--outline" data-admin-notice-guide>عرض دليل الاستخدام</button>
+      <button type="button" class="btn btn--primary" data-admin-notice-download>تحميل</button>
+      <button type="button" class="btn btn--outline" data-admin-notice-later>لاحقاً</button>
     </div>`;
   document.body.appendChild(box);
   requestAnimationFrame(() => box.classList.add("is-visible"));
-  const close = async (goGuide) => {
+  const close = async (goDownload) => {
     box.classList.remove("is-visible");
-    await markAdminNoticeSeen(session);
+    await markAdminNoticeSeen(session, release);
     box.remove();
-    if (goGuide) window.location.href = "/pages/admin-guide.html";
+    if (goDownload) {
+      const tab = document.querySelector('#dash-tabs button[data-tab="admin-app"]');
+      if (tab) tab.click();
+      else window.location.href = "/pages/dashboard#admin-app";
+    }
   };
-  box.querySelector("[data-admin-notice-done]").addEventListener("click", () => close(false));
+  box.querySelector("[data-admin-notice-later]").addEventListener("click", () => close(false));
   box.querySelector(".admin-notice__close").addEventListener("click", () => close(false));
-  box.querySelector("[data-admin-notice-guide]").addEventListener("click", () => close(true));
+  box.querySelector("[data-admin-notice-download]").addEventListener("click", () => close(true));
+}
+
+/* قسم «تطبيق الإدارة» في اللوحة: يُملأ من نقطة نهاية الإصدار في الخادم */
+async function renderAdminAppPanel() {
+  const panel = document.querySelector("#panel-admin-app");
+  if (!panel) return;
+  const release = await loadAdminAppRelease();
+  if (!release) return;
+  const versionEl = panel.querySelector("[data-admin-app-version]");
+  if (versionEl) versionEl.textContent = `الإصدار ${release.version} · أندرويد · ${release.sizeLabel}`;
+  const listEl = panel.querySelector("[data-admin-app-whats-new]");
+  if (listEl) listEl.innerHTML = (release.whatsNew || []).map((item) => `<li>${escapeHTML(item)}</li>`).join("");
+  const downloadEl = panel.querySelector("[data-admin-app-download]");
+  if (downloadEl) downloadEl.href = release.downloadUrl;
+  const iconEl = panel.querySelector("[data-admin-app-icon]");
+  if (iconEl) iconEl.src = release.iconUrl;
 }
 
 function getSession() {
@@ -3678,6 +3718,8 @@ async function initDashboard() {
   tabs.forEach((t) =>
     t.addEventListener("click", () => switchTab(t.dataset.tab))
   );
+  renderAdminAppPanel();
+  if (window.location.hash === "#admin-app") switchTab("admin-app");
   document.querySelectorAll("[data-mobile-tab]").forEach((button) =>
     button.addEventListener("click", () => switchTab(button.dataset.mobileTab))
   );
@@ -3981,6 +4023,8 @@ async function initDashboard() {
   }
   updateStatusDescription();
   const archiveUploadButtons = [$("#cf-archive-upload"), $("#cf-archive-upload-pdf")].filter(Boolean);
+  let mediaUploadInProgress = false;
+  let materialSaveInProgress = false;
   const mediaFileInput = $("#cf-media-file");
   let selectedUploadTarget = "audio";
   function setUploadStatus(target, message, state = "") {
@@ -4020,11 +4064,23 @@ async function initDashboard() {
       } else if (file.type) {
         request.setRequestHeader("Content-Type", contentType || file.type);
       }
+      request.timeout = Math.min(2 * 60 * 60 * 1000, Math.max(10 * 60 * 1000, Math.ceil(file.size / (30 * 1024)) * 1000));
+      let lastProgressAt = Date.now();
+      let lastLoaded = 0;
+      const stallWatchdog = setInterval(() => {
+        if (Date.now() - lastProgressAt > 90000) {
+          clearInterval(stallWatchdog);
+          request.abort();
+        }
+      }, 10000);
+      const stopWatchdog = () => clearInterval(stallWatchdog);
       request.upload.addEventListener("progress", (event) => {
+        if (event.loaded !== lastLoaded) { lastLoaded = event.loaded; lastProgressAt = Date.now(); }
         if (event.lengthComputable) setUploadStatus(target, `جارٍ رفع الملف… ${Math.round(event.loaded / event.total * 100)}٪`, "loading");
       });
       request.upload.addEventListener("load", () => setUploadStatus(target, "اكتمل النقل؛ جارٍ التحقق من الحفظ…", "loading"));
       request.addEventListener("load", () => {
+        stopWatchdog();
         if (request.status >= 200 && request.status < 300) {
           let data = {};
           try {
@@ -4045,9 +4101,9 @@ async function initDashboard() {
         error.status = request.status;
         reject(error);
       });
-      request.addEventListener("error", () => reject(new Error("تعذر الاتصال بخدمة تخزين الملفات. تحقق من الاتصال وحاول مجدداً.")));
-      request.addEventListener("abort", () => reject(new Error("تم إلغاء رفع الملف.")));
-      request.addEventListener("timeout", () => reject(new Error("استغرق الرفع وقتاً أطول من المسموح. تحقق من الاتصال ثم أعد المحاولة.")));
+      request.addEventListener("error", () => { stopWatchdog(); reject(new Error("تعذر الاتصال بخدمة تخزين الملفات. تحقق من الاتصال وحاول مجدداً.")); });
+      request.addEventListener("abort", () => { stopWatchdog(); reject(new Error("توقف الرفع لأن الاتصال انقطع أو تعلّق. تحقق من الإنترنت ثم أعد المحاولة.")); });
+      request.addEventListener("timeout", () => { stopWatchdog(); reject(new Error("استغرق الرفع وقتاً أطول من المسموح. تحقق من الاتصال ثم أعد المحاولة.")); });
       request.send(file);
     });
   }
@@ -4073,7 +4129,10 @@ async function initDashboard() {
       }
       const button = archiveUploadButtons.find((item) => item.id === (isPdf ? "cf-archive-upload-pdf" : "cf-archive-upload"));
       const field = isPdf ? cfPdf : cfAudio;
-      if (button) button.disabled = true;
+      mediaUploadInProgress = true;
+      archiveUploadButtons.forEach((item) => { item.disabled = true; });
+      const previousSubmitText = cfSubmit?.textContent || "حفظ المادة";
+      if (cfSubmit) { cfSubmit.disabled = true; cfSubmit.textContent = "جارٍ رفع الملف… انتظر اكتماله"; }
       setUploadStatus(target, "جارٍ تجهيز رفع الملف…", "loading");
       try {
         const uploadPayload = {
@@ -4106,13 +4165,21 @@ async function initDashboard() {
           try {
             uploadedResult = await putFileWithProgress(prepared.uploadUrl, file, target, prepared.contentType, prepared.uploadToken);
           } catch (primaryError) {
-            if (!prepared.archiveUploadUrl || !prepared.archiveUploadToken) throw primaryError;
+            // قد يصل الملف إلى التخزين وينقطع الرد؛ التحقق أولاً يمنع رفع نسخة ثانية.
+            const alreadySaved = prepared.fileUrl
+              ? await fetch(prepared.fileUrl, { method: "HEAD" }).then((res) => res.ok).catch(() => false)
+              : false;
+            if (alreadySaved) {
+              uploadedResult = { ok: true, fileUrl: prepared.fileUrl, storageKey: prepared.storageKey };
+            } else if (!prepared.archiveUploadUrl || !prepared.archiveUploadToken) throw primaryError;
+            if (!alreadySaved) {
             if (file.size > Number(prepared.archiveMaxBytes || 0)) {
               throw new Error("تعذر الرفع الأساسي، والملف أكبر من حد النسخة الاحتياطية (90 ميغابايت).");
             }
             usedArchiveFallback = true;
             setUploadStatus(target, "تعذر الحفظ الأساسي؛ جارٍ حفظ نسخة احتياطية…", "loading");
             uploadedResult = await putFileWithProgress(prepared.archiveUploadUrl, file, target, prepared.contentType, prepared.archiveUploadToken);
+            }
           }
         }
         const resolvedFileUrl = uploadedResult?.fileUrl || prepared.fileUrl;
@@ -4136,7 +4203,9 @@ async function initDashboard() {
         console.error("Media upload failed", error);
         setUploadStatus(target, uploadErrorMessage(error), "error");
       } finally {
-        if (button) button.disabled = false;
+        mediaUploadInProgress = false;
+        archiveUploadButtons.forEach((item) => { item.disabled = false; });
+        if (cfSubmit && !materialSaveInProgress) { cfSubmit.disabled = false; cfSubmit.textContent = previousSubmitText; }
       }
     });
   }
@@ -4342,7 +4411,9 @@ async function initDashboard() {
   const aiMetaButton = $("#btn-ai-meta");
   const aiStatus = $("#ai-audio-status");
   const aiTitles = $("#ai-suggested-titles");
-  const canAnalyzeAudio = sessionHasPermission(getSession(), "ai.analyze");
+  // ميزة الذكاء الاصطناعي معطّلة مؤقتاً بطلب عمار حتى يعود إليها.
+  const AI_FEATURE_ENABLED = false;
+  const canAnalyzeAudio = AI_FEATURE_ENABLED && sessionHasPermission(getSession(), "ai.analyze");
   if (aiBox) aiBox.hidden = !canAnalyzeAudio;
   if (!canAnalyzeAudio && aiTitles) aiTitles.hidden = true;
   function aiDurationHint() {
@@ -4445,7 +4516,18 @@ async function initDashboard() {
   if (cfForm) {
     cfForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (cfSubmit) cfSubmit.disabled = true;
+      if (materialSaveInProgress) return;
+      if (mediaUploadInProgress) {
+        showToast("انتظر اكتمال رفع الملف أولاً، ثم احفظ المادة.", "error");
+        return;
+      }
+      materialSaveInProgress = true;
+      const previousSubmitText = cfSubmit?.textContent || "حفظ المادة";
+      if (cfSubmit) { cfSubmit.disabled = true; cfSubmit.textContent = "جارٍ حفظ المادة…"; }
+      const restoreSubmit = () => {
+        materialSaveInProgress = false;
+        if (cfSubmit) { cfSubmit.disabled = false; if (cfSubmit.textContent === "جارٍ حفظ المادة…") cfSubmit.textContent = previousSubmitText; }
+      };
       let ok = true;
       if (!cfTitle.value.trim()) { showFieldError("err-cf-title", cfTitle); ok = false; } else hideFieldError("err-cf-title", cfTitle);
       if (!cfAuthor.value.trim()) { showFieldError("err-cf-author", cfAuthor); ok = false; } else hideFieldError("err-cf-author", cfAuthor);
@@ -4458,7 +4540,7 @@ async function initDashboard() {
         ok = false;
       }
       if (!ok) {
-        if (cfSubmit) cfSubmit.disabled = false;
+        restoreSubmit();
         return;
       }
 
@@ -4471,7 +4553,7 @@ async function initDashboard() {
         "btn--primary"
       );
       if (!shouldSave) {
-        if (cfSubmit) cfSubmit.disabled = false;
+        restoreSubmit();
         return;
       }
 
@@ -4584,7 +4666,7 @@ async function initDashboard() {
         console.error("Unable to save material", error);
         showToast(error.message || "تعذر حفظ المادة أو رفع الملف. لم يتم اعتماد العملية.", "error");
       } finally {
-        if (cfSubmit) cfSubmit.disabled = false;
+        restoreSubmit();
       }
     });
   }
@@ -5279,11 +5361,124 @@ function initPageThemeToggle() {
   sync();
 }
 
+function initKhutbaFeedbackForm() {
+  const form = $("#khutba-feedback-form");
+  if (!form) return;
+  const imageInput = $("#khutba-feedback-image");
+  const preview = $("#khutba-feedback-preview");
+  imageInput?.addEventListener("change", () => {
+    const file = imageInput.files?.[0];
+    if (preview?.dataset.url) URL.revokeObjectURL(preview.dataset.url);
+    if (!file || !preview) { if (preview) preview.hidden = true; return; }
+    preview.dataset.url = URL.createObjectURL(file);
+    preview.src = preview.dataset.url;
+    preview.hidden = false;
+  });
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const submit = $("#khutba-feedback-submit");
+    const status = $("#khutba-feedback-status");
+    const message = $("#khutba-feedback-message").value.trim();
+    if (message.length < 10) {
+      status.textContent = "اكتب المشكلة أو الملاحظة في 10 أحرف على الأقل.";
+      return;
+    }
+    const image = imageInput?.files?.[0] || null;
+    if (image && !["image/jpeg", "image/png", "image/webp", "image/gif"].includes(image.type)) {
+      status.textContent = "الصورة المرفقة يجب أن تكون بصيغة JPG أو PNG أو WebP أو GIF.";
+      return;
+    }
+    if (image && image.size > 5 * 1024 * 1024) {
+      status.textContent = "حجم الصورة أكبر من 5 ميغابايت. اختر صورة أصغر.";
+      return;
+    }
+    submit.disabled = true;
+    status.textContent = image ? "جارٍ إرسال الملاحظة والصورة…" : "جارٍ إرسال الملاحظة…";
+    try {
+      const payload = new FormData();
+      payload.append("category", $("#khutba-feedback-category")?.value || "أخرى / غير مذكورة");
+      payload.append("message", message);
+      payload.append("website_url", $("#khutba-feedback-website")?.value.trim() || "");
+      if (image) payload.append("image", image);
+      await fetchApi("/app-feedback", { method: "POST", body: payload, timeout: 60000 });
+      form.reset();
+      if (preview) preview.hidden = true;
+      status.textContent = "تم استلام ملاحظتك، وستصل إلى مطوّر التطبيق. جزاك الله خيراً.";
+    } catch (error) {
+      console.error("Unable to submit app feedback", error);
+      status.textContent = error.detail || error.message || "تعذر إرسال الملاحظة حالياً. تحقق من اتصالك وحاول لاحقاً.";
+    } finally {
+      submit.disabled = false;
+    }
+  });
+}
+
+function starsHTML(rating) {
+  const value = Math.max(0, Math.min(5, Number(rating || 0)));
+  return value ? `<span class="khutba-review-stars" aria-label="التقييم ${value} من 5">${"★".repeat(value)}${"☆".repeat(5 - value)}</span>` : "";
+}
+
+async function initKhutbaReviews() {
+  const list = $("#khutba-reviews-list");
+  const form = $("#khutba-reviews-form");
+  if (!list || !form) return;
+  const summary = $("#khutba-reviews-summary");
+  try {
+    const data = await fetchApi("/app-reviews", { timeout: 12000 });
+    const items = Array.isArray(data?.items) ? data.items : [];
+    if (summary) summary.textContent = data.ratings_count
+      ? `متوسط التقييم ${data.average_rating} من 5، من ${data.ratings_count} تقييماً معتمداً.`
+      : "";
+    list.innerHTML = items.length ? items.map((item) => `
+      <article class="khutba-review">
+        <div class="khutba-review__head"><strong>${escapeHTML(item.name || "زائر")}</strong>${starsHTML(item.rating)}</div>
+        <p>${escapeHTML(item.message || "")}</p>
+        ${item.answer ? `<div class="khutba-review__answer"><strong>رد المطوّر:</strong><p>${escapeHTML(item.answer)}</p></div>` : ""}
+      </article>`).join("")
+      : '<p class="khutba-reviews-empty">لا توجد أسئلة أو تقييمات معتمدة بعد. كن أول من يشارك.</p>';
+  } catch (_) {
+    list.innerHTML = '<p class="khutba-reviews-empty">تعذر تحميل الأسئلة والتقييمات حالياً.</p>';
+  }
+  const kind = $("#khutba-reviews-kind");
+  const ratingWrap = $("#khutba-reviews-rating-wrap");
+  kind?.addEventListener("change", () => { if (ratingWrap) ratingWrap.hidden = kind.value !== "rating"; });
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const submit = $("#khutba-reviews-submit");
+    const status = $("#khutba-reviews-status");
+    const message = $("#khutba-reviews-message").value.trim();
+    if (message.length < 5) { status.textContent = "اكتب سؤالك أو تقييمك في 5 أحرف على الأقل."; return; }
+    submit.disabled = true;
+    status.textContent = "جارٍ إرسال مشاركتك…";
+    try {
+      await fetchApi("/app-reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind: kind?.value || "question",
+          rating: kind?.value === "rating" ? Number($("#khutba-reviews-rating")?.value || 5) : null,
+          name: $("#khutba-reviews-name")?.value.trim() || "",
+          message,
+          website_url: $("#khutba-reviews-website")?.value.trim() || "",
+        }),
+      });
+      form.reset();
+      if (ratingWrap) ratingWrap.hidden = true;
+      status.textContent = "تم استلام مشاركتك، وستظهر بعد مراجعة الإدارة. جزاك الله خيراً.";
+    } catch (error) {
+      status.textContent = error.detail || error.message || "تعذر إرسال المشاركة حالياً. حاول لاحقاً.";
+    } finally {
+      submit.disabled = false;
+    }
+  });
+}
+
 async function initKhutbaPage() {
   initPageThemeToggle();
+  initKhutbaFeedbackForm();
+  initKhutbaReviews();
   const download = $("#khutba-download");
   const version = $("#khutba-release-version");
-  const notes = $("#khutba-release-notes");
   const error = $("#khutba-release-error");
   if (!download) return;
   try {
@@ -5299,10 +5494,6 @@ async function initKhutbaPage() {
       version.textContent = `الإصدار ${release.version}`;
       version.hidden = false;
     }
-    if (release.release_notes) {
-      notes.textContent = release.release_notes;
-      notes.hidden = false;
-    }
   } catch (fetchError) {
     if (error) error.hidden = false;
   }
@@ -5317,6 +5508,15 @@ function formatReleaseDate(value) {
   if (!value) return "—";
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "—" : new Intl.DateTimeFormat("ar", { dateStyle: "medium", timeStyle: "short" }).format(date);
+}
+
+function encodeHeaderValue(value) {
+  const bytes = new TextEncoder().encode(String(value || ""));
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+  return `dsacms-utf8-base64:${btoa(binary)}`;
 }
 
 async function initAppReleaseAdmin() {
@@ -5339,6 +5539,163 @@ async function initAppReleaseAdmin() {
     notice.hidden = false;
     notice.classList.toggle("app-release-notice--error", isError);
   };
+  const feedbackList = $("#app-feedback-list");
+  const feedbackSummary = $("#app-feedback-summary");
+  const feedbackStatusLabels = { new: "جديدة", read: "مقروءة", resolved: "تم حلها", archived: "مؤرشفة" };
+  const renderFeedback = (data) => {
+    if (!feedbackList) return;
+    const items = Array.isArray(data?.items) ? data.items : [];
+    feedbackList.setAttribute("aria-busy", "false");
+    if (feedbackSummary) {
+      feedbackSummary.textContent = items.length
+        ? `إجمالي الملاحظات: ${Number(data.total || items.length)}، والجديدة منها: ${Number(data.new_count || 0)}.`
+        : "لا توجد ملاحظات مرسلة حتى الآن.";
+    }
+    feedbackList.innerHTML = items.length ? items.map((item) => `
+      <article class="app-feedback-item">
+        <div class="app-feedback-item__head">
+          <strong>${escapeHTML(item.category || "ملاحظة")}</strong>
+          <span class="badge ${item.status === "new" ? "badge--active" : "badge--inactive"}">${escapeHTML(feedbackStatusLabels[item.status] || item.status || "")}</span>
+        </div>
+        <p class="app-feedback-item__message">${escapeHTML(item.message || "")}</p>
+        ${item.has_image ? `<button type="button" class="btn btn--outline btn--sm" data-feedback-image="${escapeHTML(item.id)}">عرض الصورة المرفقة</button><div data-feedback-image-slot="${escapeHTML(item.id)}"></div>` : ""}
+        <dl class="app-feedback-item__facts">
+          <div><dt>المرسل</dt><dd>${escapeHTML(item.name || "زائر")}</dd></div>
+          <div><dt>التاريخ</dt><dd>${escapeHTML(formatReleaseDate(item.created_at))}</dd></div>
+          ${item.app_version ? `<div><dt>إصدار التطبيق</dt><dd>${escapeHTML(item.app_version)}</dd></div>` : ""}
+          ${item.device_info ? `<div><dt>الجهاز</dt><dd>${escapeHTML(item.device_info)}</dd></div>` : ""}
+          ${item.contact ? `<div><dt>وسيلة التواصل</dt><dd>${escapeHTML(item.contact)}</dd></div>` : ""}
+        </dl>
+        <div class="app-feedback-item__actions">
+          ${item.status !== "read" ? `<button type="button" class="btn btn--outline btn--sm" data-feedback-status="read" data-feedback-id="${escapeHTML(item.id)}">تعليم كمقروءة</button>` : ""}
+          ${item.status !== "resolved" ? `<button type="button" class="btn btn--outline btn--sm" data-feedback-status="resolved" data-feedback-id="${escapeHTML(item.id)}">تم حلها</button>` : ""}
+          ${item.status !== "archived" ? `<button type="button" class="btn btn--outline btn--sm" data-feedback-status="archived" data-feedback-id="${escapeHTML(item.id)}">أرشفة</button>` : ""}
+          <button type="button" class="btn btn--danger-outline btn--sm" data-feedback-delete="${escapeHTML(item.id)}">حذف</button>
+        </div>
+      </article>`).join("") : '<p class="app-feedback-empty">ستظهر هنا ملاحظات زوار صفحة التطبيق وشكاواهم.</p>';
+  };
+  const loadFeedback = async () => {
+    if (!feedbackList) return;
+    try {
+      renderFeedback(await fetchApi("/admin/app-feedback"));
+    } catch (error) {
+      feedbackList.setAttribute("aria-busy", "false");
+      if (feedbackSummary) feedbackSummary.textContent = "تعذر تحميل ملاحظات المستخدمين.";
+      feedbackList.innerHTML = '<p class="app-release-load-error">تعذر تحميل الملاحظات حالياً.</p>';
+      console.error("Unable to load app feedback", error);
+    }
+  };
+  feedbackList?.addEventListener("click", async (event) => {
+    const imageButton = event.target.closest("[data-feedback-image]");
+    if (imageButton) {
+      const id = imageButton.dataset.feedbackImage;
+      const slot = feedbackList.querySelector(`[data-feedback-image-slot="${CSS.escape(id)}"]`);
+      imageButton.disabled = true;
+      try {
+        const response = await fetch(`${API_CONFIG.baseUrl}/admin/app-feedback/${encodeURIComponent(id)}/image`, {
+          headers: { Authorization: `Bearer ${session.token}` },
+        });
+        if (!response.ok) throw new Error("image");
+        const url = URL.createObjectURL(await response.blob());
+        if (slot) slot.innerHTML = `<a href="${url}" target="_blank" rel="noopener"><img class="app-feedback-image" src="${url}" alt="الصورة المرفقة مع البلاغ"></a>`;
+        imageButton.hidden = true;
+      } catch (_) {
+        imageButton.disabled = false;
+        showNotice("تعذر تحميل الصورة المرفقة.", true);
+      }
+      return;
+    }
+    const statusButton = event.target.closest("[data-feedback-status]");
+    const deleteButton = event.target.closest("[data-feedback-delete]");
+    const button = statusButton || deleteButton;
+    if (!button) return;
+    const id = statusButton?.dataset.feedbackId || deleteButton?.dataset.feedbackDelete;
+    if (deleteButton && !window.confirm("هل تريد حذف هذه الملاحظة نهائياً؟")) return;
+    button.disabled = true;
+    try {
+      if (deleteButton) {
+        await fetchApi(`/admin/app-feedback/${encodeURIComponent(id)}`, { method: "DELETE" });
+        showNotice("تم حذف الملاحظة.");
+      } else {
+        await fetchApi(`/admin/app-feedback/${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: statusButton.dataset.feedbackStatus }),
+        });
+        showNotice("تم تحديث حالة الملاحظة.");
+      }
+      await loadFeedback();
+    } catch (error) {
+      button.disabled = false;
+      showNotice(error.message || "تعذر تحديث الملاحظة.", true);
+    }
+  });
+  loadFeedback();
+  const reviewsList = $("#app-reviews-list");
+  const reviewsSummary = $("#app-reviews-summary");
+  const reviewStatusLabels = { pending: "بانتظار المراجعة", approved: "معتمدة وظاهرة", rejected: "مرفوضة" };
+  const loadReviews = async () => {
+    if (!reviewsList) return;
+    try {
+      const data = await fetchApi("/admin/app-reviews");
+      const items = Array.isArray(data?.items) ? data.items : [];
+      reviewsList.setAttribute("aria-busy", "false");
+      if (reviewsSummary) reviewsSummary.textContent = items.length
+        ? `إجمالي المشاركات: ${Number(data.total || items.length)}، وبانتظار المراجعة: ${Number(data.pending_count || 0)}.`
+        : "لا توجد أسئلة أو تقييمات مرسلة حتى الآن.";
+      reviewsList.innerHTML = items.length ? items.map((item) => `
+        <article class="app-feedback-item">
+          <div class="app-feedback-item__head">
+            <strong>${escapeHTML(item.name || "زائر")} — ${item.kind === "rating" ? "تقييم" : "سؤال"} ${item.rating ? "★".repeat(Number(item.rating)) : ""}</strong>
+            <span class="badge ${item.status === "pending" ? "badge--active" : "badge--inactive"}">${escapeHTML(reviewStatusLabels[item.status] || item.status || "")}</span>
+          </div>
+          <p class="app-feedback-item__message">${escapeHTML(item.message || "")}</p>
+          <div class="form-group">
+            <label for="app-review-answer-${escapeHTML(item.id)}">رد المطوّر (اختياري)</label>
+            <textarea class="field" id="app-review-answer-${escapeHTML(item.id)}" rows="2" maxlength="2000">${escapeHTML(item.answer || "")}</textarea>
+          </div>
+          <div class="app-feedback-item__actions">
+            ${item.status !== "approved" ? `<button type="button" class="btn btn--primary btn--sm" data-review-status="approved" data-review-id="${escapeHTML(item.id)}">اعتماد ونشر</button>` : ""}
+            ${item.status !== "rejected" ? `<button type="button" class="btn btn--outline btn--sm" data-review-status="rejected" data-review-id="${escapeHTML(item.id)}">رفض</button>` : ""}
+            <button type="button" class="btn btn--danger-outline btn--sm" data-review-delete="${escapeHTML(item.id)}">حذف</button>
+          </div>
+        </article>`).join("") : '<p class="app-feedback-empty">ستظهر هنا أسئلة المستخدمين وتقييماتهم لمراجعتها قبل النشر.</p>';
+    } catch (error) {
+      reviewsList.setAttribute("aria-busy", "false");
+      if (reviewsSummary) reviewsSummary.textContent = "تعذر تحميل الأسئلة والتقييمات.";
+      console.error("Unable to load app reviews", error);
+    }
+  };
+  reviewsList?.addEventListener("click", async (event) => {
+    const statusButton = event.target.closest("[data-review-status]");
+    const deleteButton = event.target.closest("[data-review-delete]");
+    const button = statusButton || deleteButton;
+    if (!button) return;
+    const id = statusButton?.dataset.reviewId || deleteButton?.dataset.reviewDelete;
+    if (deleteButton && !window.confirm("هل تريد حذف هذه المشاركة نهائياً؟")) return;
+    button.disabled = true;
+    try {
+      if (deleteButton) {
+        await fetchApi(`/admin/app-reviews/${encodeURIComponent(id)}`, { method: "DELETE" });
+        showNotice("تم حذف المشاركة.");
+      } else {
+        await fetchApi(`/admin/app-reviews/${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            status: statusButton.dataset.reviewStatus,
+            answer: document.getElementById(`app-review-answer-${id}`)?.value.trim() || "",
+          }),
+        });
+        showNotice(statusButton.dataset.reviewStatus === "approved" ? "تم اعتماد المشاركة ونشرها." : "تم رفض المشاركة.");
+      }
+      await loadReviews();
+    } catch (error) {
+      button.disabled = false;
+      showNotice(error.message || "تعذر تحديث المشاركة.", true);
+    }
+  });
+  loadReviews();
   const render = (item) => {
     release = item;
     const published = item.status === "published";
@@ -5349,8 +5706,9 @@ async function initAppReleaseAdmin() {
         <div><dt>رقم الإصدار</dt><dd>${escapeHTML(item.version || "لم يُرفع إصدار بعد")}</dd></div>
         <div><dt>حجم الملف</dt><dd>${escapeHTML(formatReleaseSize(item.file_size))}</dd></div>
         <div><dt>آخر رفع</dt><dd>${escapeHTML(formatReleaseDate(item.uploaded_at))}</dd></div>
+        <div><dt>عدد التحميلات</dt><dd>${escapeHTML(String(Number(item.downloads || 0)))}</dd></div>
       </dl>
-      ${item.apk_url ? `<p class="app-release-file"><a href="${escapeHTML(item.apk_url)}" target="_blank" rel="noopener noreferrer">فتح ملف التطبيق الحالي</a></p>` : ""}
+      ${item.apk_url ? `<p class="app-release-file"><a href="${escapeHTML(item.apk_url)}?preview=1" target="_blank" rel="noopener noreferrer">فتح ملف التطبيق الحالي</a></p>` : ""}
       ${item.release_notes ? `<p class="app-release-notes">${escapeHTML(item.release_notes)}</p>` : ""}`;
     if (statusForm) {
       statusForm.elements.status.value = item.status || "coming_soon";
@@ -5409,11 +5767,11 @@ async function initAppReleaseAdmin() {
         timeout: 180000,
         headers: {
           "Content-Type": "application/vnd.android.package-archive",
-          "X-App-Filename": file.name,
+          "X-App-Filename": encodeHeaderValue(file.name),
           "X-App-File-Size": String(file.size),
           "X-App-Version": versionValue,
           "X-App-Status": $("#app-release-upload-status").value,
-          "X-Release-Notes": $("#app-release-upload-notes").value.trim(),
+          "X-Release-Notes": encodeHeaderValue($("#app-release-upload-notes").value.trim()),
         },
         body: file,
       });

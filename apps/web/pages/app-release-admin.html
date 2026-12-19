@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#14253e">
   <title>إدارة إصدار تطبيق خُطبة</title>
-  <link rel="stylesheet" href="../assets/css/style.css?v=20261213-admin-bottom-footer">
+  <link rel="stylesheet" href="../assets/css/style.css?v=20261215-app-reviews">
   <link rel="icon" type="image/png" href="../assets/images/khutba-icon-navy-512.png">
 </head>
 <body data-page="app-release-admin" data-base="../" class="admin-page">
@@ -87,6 +87,17 @@
       </form>
       <p class="app-release-limit">الحد الحالي 95 ميغابايت للملف الواحد. يُحفظ الملف في مساحة تخزين الموقع.</p>
     </section>
+    <section class="app-release-admin-card" aria-labelledby="app-feedback-admin-title">
+      <h2 id="app-feedback-admin-title">ملاحظات المستخدمين وشكاواهم</h2>
+      <p class="app-feedback-summary" id="app-feedback-summary" role="status">جارٍ تحميل الملاحظات…</p>
+      <div class="app-feedback-list" id="app-feedback-list" aria-live="polite" aria-busy="true"></div>
+    </section>
+    <section class="app-release-admin-card" aria-labelledby="app-reviews-admin-title">
+      <h2 id="app-reviews-admin-title">أسئلة المستخدمين وتقييماتهم</h2>
+      <p>لا تظهر أي مشاركة للزوار إلا بعد اعتمادها هنا. يمكنك كتابة رد المطوّر قبل الاعتماد.</p>
+      <p class="app-feedback-summary" id="app-reviews-summary" role="status">جارٍ تحميل المشاركات…</p>
+      <div class="app-feedback-list" id="app-reviews-list" aria-live="polite" aria-busy="true"></div>
+    </section>
     <p class="app-release-public-link"><a href="../khutba">معاينة صفحة تطبيق خُطبة العامة</a></p>
   </main>
   <footer class="site-footer admin-footer">
@@ -103,6 +114,6 @@
       <p class="admin-footer__copy">© <span id="year">2026</span> موقع الشيخ محمد أحمد الهادي الكرار</p>
     </div>
   </footer>
-  <script type="module" src="../assets/js/main.js?v=20261213-admin-bottom-footer"></script>
+  <script type="module" src="../assets/js/main.js?v=20261215-app-reviews"></script>
 </body>
 </html>

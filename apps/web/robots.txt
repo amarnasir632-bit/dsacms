@@ -17,6 +17,8 @@ Disallow: /api/auth/
 Disallow: /api/audit-logs
 Disallow: /api/debug-d1
 Disallow: /api/init-d1
+Disallow: /pages/search.html?*
+Disallow: /pages/search?*
 
 # زواحف البحث والذكاء الاصطناعي المشروعة: مسموح لها بفهرسة المحتوى العام واقتباسه
 User-agent: GPTBot

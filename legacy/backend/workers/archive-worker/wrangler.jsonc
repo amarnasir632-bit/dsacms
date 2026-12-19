@@ -16,7 +16,7 @@
     {
       "binding": "DB",
       "database_name": "dsacms-db",
-      "database_id": "6097c429-74a7-44ef-a3c3-5a1bc3191d6f"
+      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID"
     }
   ],
   "r2_buckets": [

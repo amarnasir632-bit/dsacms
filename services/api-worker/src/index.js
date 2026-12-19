@@ -22,10 +22,32 @@ const PAGE_ALIASES = {
   "/account.html": "/pages/account.html",
   "/pages/account": "/pages/account.html",
   "/khutba": "/pages/khutba.html",
+  "/khutba-feedback": "/pages/khutba-feedback.html",
   "/admin/app-releases": "/pages/app-release-admin.html",
 };
 
 const APP_RELEASE_MAX_BYTES = 95 * 1024 * 1024;
+
+/* إصدار تطبيق الإدارة للأندرويد: المصدر الوحيد لبيانات الإصدار.
+   يقرأه قسم «تطبيق الإدارة» والإشعار العائم في اللوحة، ويقرأه التطبيق نفسه
+   عبر GET /api/admin-app/release للتحقق من وجود إصدار أحدث.
+   عند كل إصدار قادم حدّث هذا الثابت فقط. */
+const ADMIN_APP_RELEASE = {
+  version: "1.0.3",
+  versionCode: 216,
+  sizeLabel: "38.6 ميغابايت",
+  sizeBytes: 40454499,
+  downloadUrl: "https://github.com/amarnasir632-bit/-DSACMS-Admin-App-/releases/download/admin-latest/dsacms-admin.apk",
+  iconUrl: "https://raw.githubusercontent.com/amarnasir632-bit/-DSACMS-Admin-App-/main/assets/icon.png",
+  whatsNew: [
+    "يتحقق التطبيق عند فتحه من وجود إصدار أحدث، وينبّهك إلى تحميله.",
+    "يظهر حوار «الجديد في الإصدار» مرة واحدة بعد التحديث ليعرض ما أُضيف.",
+    "إصلاح الأزرار والشرائح التي كانت تظهر فارغة بلا نص.",
+    "إمكانية تغيير صورة الملف الشخصي من داخل التطبيق.",
+    "شارات إشعارات داخل التطبيق وبطاقة «يحتاج انتباهك» في النظرة العامة.",
+    "زر «تنبيه المطوّر» لإرسال تنبيه عند الحاجة.",
+  ],
+};
 
 /* ----------------------------------------------------------------------
    نظام الصلاحيات والأدوار (RBAC قابل للتوسع) — الخادم هو المرجع
@@ -138,9 +160,166 @@ async function ensureAppReleasesTable(db) {
     r2_key TEXT NOT NULL DEFAULT '',
     apk_url TEXT NOT NULL DEFAULT '',
     file_size INTEGER NOT NULL DEFAULT 0,
+    downloads INTEGER NOT NULL DEFAULT 0,
     uploaded_at TEXT,
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
   )`).run();
+  const columns = await db.prepare("PRAGMA table_info(app_releases)").all();
+  if (!(columns.results || []).some((column) => column.name === "downloads")) {
+    await db.prepare("ALTER TABLE app_releases ADD COLUMN downloads INTEGER NOT NULL DEFAULT 0").run();
+  }
+}
+
+const APP_FEEDBACK_CATEGORIES = ["مشكلة في تحميل التطبيق أو تثبيته", "مشكلة في تشغيل التطبيق أو إغلاقه فجأة", "مشكلة في الاستماع أو تشغيل الصوت", "مشكلة في تحميل الخطب داخل التطبيق", "مشكلة في البحث عن خطبة أو درس", "مشكلة في الإشعارات", "بطء التطبيق أو تعليقه", "خطأ في المحتوى أو المعلومات", "اقتراح تحسين أو ميزة جديدة", "أخرى / غير مذكورة", "مشكلة تقنية", "اقتراح", "استفسار", "أخرى"];
+const APP_FEEDBACK_STATUSES = ["new", "read", "resolved", "archived"];
+
+async function ensureAppFeedbackTables(db) {
+  await db.prepare(`CREATE TABLE IF NOT EXISTS app_feedback (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL DEFAULT 'زائر',
+    contact TEXT NOT NULL DEFAULT '',
+    category TEXT NOT NULL DEFAULT 'مشكلة تقنية',
+    message TEXT NOT NULL,
+    app_version TEXT NOT NULL DEFAULT '',
+    device_info TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'read', 'resolved', 'archived')),
+    image_key TEXT NOT NULL DEFAULT '',
+    image_type TEXT NOT NULL DEFAULT '',
+    image_size INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`).run();
+  await db.prepare(`CREATE TABLE IF NOT EXISTS app_feedback_rate_limits (
+    ip_hash TEXT PRIMARY KEY,
+    last_submitted_at INTEGER NOT NULL
+  )`).run();
+  const columns = await db.prepare("PRAGMA table_info(app_feedback)").all();
+  const names = new Set((columns.results || []).map((column) => column.name));
+  if (!names.has("image_key")) await db.prepare("ALTER TABLE app_feedback ADD COLUMN image_key TEXT NOT NULL DEFAULT ''").run();
+  if (!names.has("image_type")) await db.prepare("ALTER TABLE app_feedback ADD COLUMN image_type TEXT NOT NULL DEFAULT ''").run();
+  if (!names.has("image_size")) await db.prepare("ALTER TABLE app_feedback ADD COLUMN image_size INTEGER NOT NULL DEFAULT 0").run();
+}
+
+async function ensureAppReviewsTable(db) {
+  await db.prepare(`CREATE TABLE IF NOT EXISTS app_reviews (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT NOT NULL DEFAULT 'question' CHECK (kind IN ('question','rating')),
+    name TEXT NOT NULL DEFAULT 'زائر',
+    rating INTEGER,
+    message TEXT NOT NULL,
+    answer TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+    content_hash TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`).run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_app_reviews_status ON app_reviews(status, id DESC)").run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_app_reviews_hash ON app_reviews(content_hash)").run();
+}
+
+// صورة البروفايل: عمودان يُضافان بترحيل آمن، والصورة في R2 بمفتاح خاص
+// (avatars/...) لا يمر عبر مسار الوسائط العامة، وتُجلب فقط لصاحبها.
+async function ensureAvatarColumns(db) {
+  try { await db.prepare("ALTER TABLE users ADD COLUMN avatar_key TEXT NOT NULL DEFAULT ''").run(); } catch (_) {}
+  try { await db.prepare("ALTER TABLE users ADD COLUMN avatar_type TEXT NOT NULL DEFAULT ''").run(); } catch (_) {}
+}
+const AVATAR_IMAGE_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+const AVATAR_MAX_SIDE = 2000;
+const AVATAR_MAX_PIXELS = 4 * 1000 * 1000;
+
+// إشعارات داخل تطبيق الإدارة (لا push خارجي): تنبيهات يدوية للمطوّر
+// (أصحاب app_releases.manage) + حالة «آخر ما شاهده» لكل مستخدم لعدّ الجديد.
+async function ensureNotificationTables(db) {
+  await db.prepare(`CREATE TABLE IF NOT EXISTS developer_alerts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    sender_id INTEGER NOT NULL,
+    sender_name TEXT NOT NULL DEFAULT '',
+    message TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`).run();
+  await db.prepare(`CREATE TABLE IF NOT EXISTS developer_alert_reads (
+    alert_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    read_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (alert_id, user_id)
+  )`).run();
+  await db.prepare(`CREATE TABLE IF NOT EXISTS user_notification_state (
+    user_id INTEGER PRIMARY KEY,
+    feedback_seen_id INTEGER NOT NULL DEFAULT 0,
+    reviews_seen_id INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )`).run();
+}
+// من يرسل تنبيهاً للمطوّر: المديرون (نظام/موقع/محتوى) لا كل حساب.
+function canSendDeveloperAlert(actor) {
+  return hasPermission(actor, "users.manage") || hasPermission(actor, "questions.moderate") ||
+    hasPermission(actor, "content.publish");
+}
+
+const APP_FEEDBACK_IMAGE_TYPES = {
+  "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif",
+};
+// حد صارم لصور البلاغات (لقطات شاشة): يُفحص طول الجسم قبل قراءته أصلاً،
+// فلا تُقرأ صورة 200MB في الذاكرة ولا تصل إلى التخزين.
+const APP_FEEDBACK_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+const APP_FEEDBACK_BODY_MAX_BYTES = APP_FEEDBACK_IMAGE_MAX_BYTES + 64 * 1024;
+const APP_FEEDBACK_IMAGE_MAX_SIDE = 6000;
+const APP_FEEDBACK_IMAGE_MAX_PIXELS = 20 * 1000 * 1000;
+function feedbackImageDimensions(bytes, type) {
+  const u16le = (o) => bytes[o] | (bytes[o + 1] << 8);
+  const u16be = (o) => (bytes[o] << 8) | bytes[o + 1];
+  const u32be = (o) => ((bytes[o] << 24) | (bytes[o + 1] << 16) | (bytes[o + 2] << 8) | bytes[o + 3]) >>> 0;
+  if (type === "image/png" && bytes.length > 24) return [u32be(16), u32be(20)];
+  if (type === "image/gif" && bytes.length > 10) return [u16le(6), u16le(8)];
+  if (type === "image/webp" && bytes.length > 30) {
+    const chunk = String.fromCharCode(...bytes.slice(12, 16));
+    if (chunk === "VP8X") {
+      const w = 1 + (bytes[24] | (bytes[25] << 8) | (bytes[26] << 16));
+      const h = 1 + (bytes[27] | (bytes[28] << 8) | (bytes[29] << 16));
+      return [w, h];
+    }
+    if (chunk === "VP8L" && bytes.length > 25) {
+      const bits = bytes[21] | (bytes[22] << 8) | (bytes[23] << 16) | (bytes[24] << 24);
+      return [1 + (bits & 0x3fff), 1 + ((bits >> 14) & 0x3fff)];
+    }
+    if (chunk === "VP8 " && bytes.length > 30) return [u16le(26) & 0x3fff, u16le(28) & 0x3fff];
+    return null;
+  }
+  if (type === "image/jpeg") {
+    let o = 2;
+    while (o + 9 < bytes.length) {
+      if (bytes[o] !== 0xff) { o += 1; continue; }
+      const marker = bytes[o + 1];
+      if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+        return [u16be(o + 7), u16be(o + 5)];
+      }
+      const len = u16be(o + 2);
+      if (len < 2) break;
+      o += 2 + len;
+    }
+  }
+  return null;
+}
+function detectFeedbackImageType(bytes) {
+  if (bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
+  if (bytes.length > 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "image/png";
+  if (bytes.length > 12 && String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP") return "image/webp";
+  if (bytes.length > 6 && ["GIF87a", "GIF89a"].includes(String.fromCharCode(...bytes.slice(0, 6)))) return "image/gif";
+  return "";
+}
+
+function decodeHeaderValue(value) {
+  const raw = String(value || "").trim();
+  const prefix = "dsacms-utf8-base64:";
+  if (!raw.startsWith(prefix)) return raw;
+  try {
+    const binary = atob(raw.slice(prefix.length));
+    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+    return new TextDecoder().decode(bytes).trim();
+  } catch (_) {
+    return raw;
+  }
 }
 
 function publicRelease(row, objectExists = false) {
@@ -291,9 +470,25 @@ async function addContentShareMetadata(response, request, assetPath, env) {
     if (!/<meta\b[^>]*property=["']og:url["']/i.test(html)) {
       html = html.replace("</head>", `<meta property="og:url" content="${escapeHtmlAttribute(canonicalUrl)}">\n</head>`);
     }
-    if (!/<link\b[^>]*rel=["']canonical["']/i.test(html)) {
+    // canonical لكل مادة برابطها الخاص (id) حتى لا تُجمع الخطب والدروس في صفحة واحدة
+    if (/<link\b[^>]*rel=["']canonical["']/i.test(html)) {
+      html = html.replace(/<link\b[^>]*rel=["']canonical["'][^>]*>/i, `<link rel="canonical" href="${escapeHtmlAttribute(canonicalUrl)}">`);
+    } else {
       html = html.replace("</head>", `<link rel="canonical" href="${escapeHtmlAttribute(canonicalUrl)}">\n</head>`);
     }
+    // عنوان ونبذة وكلمات مفتاحية من الخادم: تظهر للزاحف والذكاء الاصطناعي دون انتظار JS
+    const keywords = parseJsonField(material.keywords, []);
+    const keywordList = (Array.isArray(keywords) ? keywords : []).filter(Boolean).join("، ");
+    if (keywordList) {
+      html = html.replace("</head>", `<meta name="keywords" content="${escapeHtmlAttribute(keywordList)}">\n</head>`);
+    }
+    html = html.replace(/(<h1\b[^>]*id=["']article-title["'][^>]*>)[\s\S]*?(<\/h1>)/i,
+      `$1${escapeHtmlAttribute(material.title || "درس علمي")}$2`);
+    html = html.replace(/(<span\b[^>]*id=["']breadcrumb-current["'][^>]*>)[\s\S]*?(<\/span>)/i,
+      `$1${escapeHtmlAttribute(material.title || "المادة")}$2`);
+    const prose = `<p>${escapeHtmlAttribute(description)}</p>` +
+      (keywordList ? `<p>${escapeHtmlAttribute(keywordList)}</p>` : "");
+    html = html.replace(/(<div\b[^>]*id=["']article-prose["'][^>]*>\s*<h3>[\s\S]*?<\/h3>)/i, `$1${prose}`);
     const typeMap = { audio: "AudioObject", article: "Article", book: "Book", pdf: "Book" };
     const ldType = typeMap[String(material.content_type || "audio").toLowerCase()] || "CreativeWork";
     const jsonLd = {
@@ -305,6 +500,8 @@ async function addContentShareMetadata(response, request, assetPath, env) {
           "description": description,
           "url": canonicalUrl,
           "inLanguage": "ar",
+          ...(keywordList ? { "keywords": keywordList } : {}),
+          ...(ldType === "AudioObject" && material.audio_url ? { "contentUrl": String(material.audio_url) } : {}),
           ...(material.published_at ? { "datePublished": String(material.published_at).slice(0, 10) } : {}),
           "author": { "@type": "Person", "@id": "https://mohamedalahadi.com/pages/about.html#person", "name": material.author || "الشيخ محمد أحمد الهادي الكرار" },
           "isPartOf": { "@type": "WebSite", "name": "المكتبة العلمية والصوتية للشيخ محمد أحمد الهادي الكرار", "url": "https://mohamedalahadi.com/" },
@@ -587,8 +784,28 @@ async function ensureD1SchemaAndMigrate(db, env = {}) {
       r2_key TEXT NOT NULL DEFAULT '',
       apk_url TEXT NOT NULL DEFAULT '',
       file_size INTEGER NOT NULL DEFAULT 0,
+      downloads INTEGER NOT NULL DEFAULT 0,
       uploaded_at TEXT,
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS app_feedback (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL DEFAULT 'زائر',
+      contact TEXT NOT NULL DEFAULT '',
+      category TEXT NOT NULL DEFAULT 'مشكلة تقنية',
+      message TEXT NOT NULL,
+      app_version TEXT NOT NULL DEFAULT '',
+      device_info TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'read', 'resolved', 'archived')),
+      image_key TEXT NOT NULL DEFAULT '',
+      image_type TEXT NOT NULL DEFAULT '',
+      image_size INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS app_feedback_rate_limits (
+      ip_hash TEXT PRIMARY KEY,
+      last_submitted_at INTEGER NOT NULL
     )`),
     db.prepare(`CREATE TABLE IF NOT EXISTS lectures (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -668,6 +885,9 @@ async function ensureD1SchemaAndMigrate(db, env = {}) {
   try { await db.prepare("ALTER TABLE users ADD COLUMN status TEXT DEFAULT 'active'").run(); } catch (_) {}
   try { await db.prepare("ALTER TABLE users ADD COLUMN must_change_password INTEGER DEFAULT 0").run(); } catch (_) {}
   try { await db.prepare("ALTER TABLE users ADD COLUMN admin_notice_seen TEXT DEFAULT ''").run(); } catch (_) {}
+  await ensureAvatarColumns(db);
+  await ensureNotificationTables(db);
+  await ensureAdminPushTable(db);
 
   const userCount = await db.prepare("SELECT COUNT(*) as total FROM users").first();
   if (Number(userCount?.total || 0) === 0) {
@@ -787,6 +1007,82 @@ async function sendQuestionPush(db, env, question, userId = null, isTest = false
     accepted: outcomes.filter((outcome) => outcome.accepted).length,
     failures: outcomes.filter((outcome) => !outcome.accepted).map((outcome) => outcome.code),
   };
+}
+
+// Push تطبيق الإدارة: مشروع Firebase مستقل (AmmarTec) وسر حساب خدمة مستقل
+// FIREBASE_ADMIN_SERVICE_ACCOUNT_JSON في بيئة Cloudflare فقط. لا يُستخدم سر
+// إشعارات الشيخ FIREBASE_SERVICE_ACCOUNT_JSON هنا أبداً: توكنات مشروع مختلف
+// لن تصل، وقد تُحذف توكنات صالحة بوصفها UNREGISTERED في المشروع الخطأ.
+// إن غاب السر الثاني، يُبلَّغ بصدق أن إعداد Push الإدارة غير مكتمل، وتعمل
+// الإشعارات داخل التطبيق. التوكنات مربوطة بالمستخدم، والإرسال حسب الصلاحية.
+async function ensureAdminPushTable(db) {
+  await db.prepare(`CREATE TABLE IF NOT EXISTS admin_push_devices (
+    registration_token TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    platform TEXT NOT NULL DEFAULT 'android',
+    updated_at TEXT DEFAULT (datetime('now'))
+  )`).run();
+}
+async function sendFcm(db, env, tokens, title, body, data, table) {
+  if (!env.FIREBASE_ADMIN_SERVICE_ACCOUNT_JSON) return { registered: tokens.length, accepted: 0, failures: ["admin_service_account_missing"] };
+  if (!tokens.length) return { registered: 0, accepted: 0, failures: [] };
+  const account = JSON.parse(env.FIREBASE_ADMIN_SERVICE_ACCOUNT_JSON);
+  if (!account.project_id || !account.client_email || !account.private_key) {
+    return { registered: tokens.length, accepted: 0, failures: ["admin_service_account_incomplete"] };
+  }
+  const bearer = await getFirebaseAccessToken(account);
+  const outcomes = await Promise.all(tokens.map(async (token) => {
+    try {
+      const response = await fetch(`https://fcm.googleapis.com/v1/projects/${encodeURIComponent(account.project_id)}/messages:send`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${bearer}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ message: {
+          token,
+          notification: { title, body },
+          data,
+          android: { priority: "high", notification: { channel_id: "admin_alerts" } },
+        } }),
+      });
+      if (response.ok) return { accepted: true };
+      const error = await response.json().catch(() => ({}));
+      const details = error.error?.details || [];
+      if (details.some((d) => d.errorCode === "UNREGISTERED") && table) {
+        await db.prepare(`DELETE FROM ${table} WHERE registration_token = ?`).bind(token).run().catch(() => {});
+      }
+      return { accepted: false, code: details.find((d) => d.errorCode)?.errorCode || error.error?.status || `HTTP_${response.status}` };
+    } catch (_) {
+      return { accepted: false, code: "network_or_auth_error" };
+    }
+  }));
+  return { registered: tokens.length,
+    accepted: outcomes.filter((o) => o.accepted).length,
+    failures: outcomes.filter((o) => !o.accepted).map((o) => o.code) };
+}
+// إرسال لأجهزة مستخدمين نشطين يملكون أيّاً من الصلاحيات (عدا المستثنى).
+async function sendAdminPush(db, env, { title, body, data = {}, permissions = [], excludeUserId = null, onlyUserId = null }) {
+  await ensureAdminPushTable(db);
+  const { results: devices = [] } = await db.prepare(
+    `SELECT d.registration_token, d.user_id, u.role FROM admin_push_devices d
+     JOIN users u ON u.id = d.user_id WHERE u.status = 'active'`
+  ).all();
+  const tokens = [];
+  for (const device of devices) {
+    if (onlyUserId != null && Number(device.user_id) !== Number(onlyUserId)) continue;
+    if (excludeUserId != null && Number(device.user_id) === Number(excludeUserId)) continue;
+    if (onlyUserId == null && permissions.length) {
+      const perms = await effectivePermissions(db, { id: device.user_id, role: device.role }).catch(() => []);
+      if (!permissions.some((perm) => perms.includes(perm))) continue;
+    }
+    tokens.push(device.registration_token);
+  }
+  return sendFcm(db, env, [...new Set(tokens)], title, body,
+    Object.fromEntries(Object.entries(data).map(([k, v]) => [k, String(v)])), "admin_push_devices");
+}
+function queueAdminPush(context, promise) {
+  const safe = promise.catch((error) =>
+    console.warn("Admin push delivery unavailable", error?.message || "unknown error"));
+  if (context?.waitUntil) context.waitUntil(safe);
+  return safe;
 }
 
 function getRealExt(urlStr, fallback = ".mp3") {
@@ -1314,12 +1610,281 @@ async function handleApiRoute(request, env, url, context) {
     }
   }
 
+  /* بيانات إصدار تطبيق الإدارة: قراءة عامة بلا أسرار، يقرأها التطبيق للتحقق من تحديث
+     وتقرأها لوحة الإدارة للإشعار العائم وقسم التطبيق، من مصدر واحد ADMIN_APP_RELEASE */
+  if (path === "/admin-app/release" && method === "GET") {
+    return jsonResponse({ ...ADMIN_APP_RELEASE }, 200, origin);
+  }
+
   if (path === "/app-release" && method === "GET") {
     if (!db) return jsonResponse({ error: "خدمة الإصدارات غير متاحة حالياً." }, 503, origin);
     await ensureAppReleasesTable(db);
     const row = await db.prepare("SELECT status, version, release_notes, r2_key, apk_url FROM app_releases WHERE id = 1").first();
     const objectExists = Boolean(row?.r2_key && r2 && await r2.head(row.r2_key));
     return jsonResponse(publicRelease(row, objectExists), 200, origin);
+  }
+
+  if (path === "/app-feedback" && method === "POST") {
+    if (!db) return jsonResponse({ error: "خدمة استقبال الملاحظات غير متاحة حالياً." }, 503, origin);
+    // رفض مبكر قبل قراءة الجسم: صورة أكبر من الحد لا تُقرأ ولا تُخزَّن.
+    const declaredLength = Number(request.headers.get("Content-Length") || 0);
+    if (declaredLength > APP_FEEDBACK_BODY_MAX_BYTES) {
+      return jsonResponse({ error: "حجم الصورة أكبر من 5 ميغابايت. اختر لقطة شاشة أصغر." }, 413, origin);
+    }
+    let body = {};
+    let imageFile = null;
+    if ((request.headers.get("Content-Type") || "").includes("multipart/form-data")) {
+      const form = await request.formData().catch(() => null);
+      if (!form) return jsonResponse({ error: "تعذر قراءة البلاغ المرسل." }, 400, origin);
+      body = Object.fromEntries(["name", "contact", "category", "message", "app_version", "device_info", "website_url"]
+        .map((field) => [field, String(form.get(field) || "")]));
+      const candidate = form.get("image");
+      if (candidate && typeof candidate === "object" && candidate.size > 0) imageFile = candidate;
+    } else {
+      body = await request.json().catch(() => ({}));
+    }
+    let imageBytes = null;
+    let imageType = "";
+    if (imageFile) {
+      if (!r2) return jsonResponse({ error: "خدمة رفع الصور غير متاحة حالياً." }, 503, origin);
+      if (imageFile.size > APP_FEEDBACK_IMAGE_MAX_BYTES) {
+        return jsonResponse({ error: "حجم الصورة أكبر من 5 ميغابايت. اختر لقطة شاشة أصغر." }, 413, origin);
+      }
+      imageBytes = new Uint8Array(await imageFile.arrayBuffer());
+      if (imageBytes.byteLength > APP_FEEDBACK_IMAGE_MAX_BYTES) {
+        return jsonResponse({ error: "حجم الصورة أكبر من 5 ميغابايت. اختر لقطة شاشة أصغر." }, 413, origin);
+      }
+      imageType = detectFeedbackImageType(imageBytes);
+      if (!imageType || !APP_FEEDBACK_IMAGE_TYPES[imageType]) {
+        return jsonResponse({ error: "الصورة المرفقة يجب أن تكون بصيغة JPG أو PNG أو WebP أو GIF." }, 400, origin);
+      }
+      const dims = feedbackImageDimensions(imageBytes, imageType);
+      if (!dims || dims[0] < 1 || dims[1] < 1 ||
+          dims[0] > APP_FEEDBACK_IMAGE_MAX_SIDE || dims[1] > APP_FEEDBACK_IMAGE_MAX_SIDE ||
+          dims[0] * dims[1] > APP_FEEDBACK_IMAGE_MAX_PIXELS) {
+        return jsonResponse({ error: "أبعاد الصورة كبيرة جداً. أرفق لقطة شاشة عادية." }, 400, origin);
+      }
+    }
+    if (String(body.website_url || "").trim()) return jsonResponse({ error: "تعذر إرسال الملاحظة." }, 400, origin);
+    const message = String(body.message || "").trim();
+    if (message.length < 10 || message.length > 4000) {
+      return jsonResponse({ error: "اكتب المشكلة أو الملاحظة في 10 إلى 4000 حرف." }, 400, origin);
+    }
+    const category = APP_FEEDBACK_CATEGORIES.includes(String(body.category || ""))
+      ? String(body.category) : "مشكلة تقنية";
+    await ensureAppFeedbackTables(db);
+    const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+    const ipHash = await sha256Hex(`app-feedback:${clientIp}`);
+    const slot = await db.prepare(
+      `INSERT INTO app_feedback_rate_limits (ip_hash, last_submitted_at)
+       VALUES (?, unixepoch())
+       ON CONFLICT (ip_hash) DO UPDATE SET last_submitted_at = unixepoch()
+       WHERE app_feedback_rate_limits.last_submitted_at <= unixepoch() - 60
+       RETURNING last_submitted_at`
+    ).bind(ipHash).first();
+    if (!slot) {
+      const previous = await db.prepare("SELECT last_submitted_at FROM app_feedback_rate_limits WHERE ip_hash = ?").bind(ipHash).first();
+      const retryAfter = Math.max(1, 60 - (Math.floor(Date.now() / 1000) - Number(previous?.last_submitted_at || Math.floor(Date.now() / 1000))));
+      return new Response(JSON.stringify({ error: `يمكنك إرسال ملاحظة جديدة بعد ${retryAfter} ثانية.`, retry_after: retryAfter }), {
+        status: 429,
+        headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Retry-After": String(retryAfter), ...corsHeaders(origin) },
+      });
+    }
+    let imageKey = "";
+    if (imageBytes) {
+      imageKey = `app-feedback/${crypto.randomUUID()}.${APP_FEEDBACK_IMAGE_TYPES[imageType]}`;
+      await r2.put(imageKey, imageBytes, { httpMetadata: { contentType: imageType, cacheControl: "private, no-store" } });
+    }
+    let result;
+    try {
+      result = await db.prepare(
+        "INSERT INTO app_feedback (name, contact, category, message, app_version, device_info, image_key, image_type, image_size) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+      ).bind(
+        String(body.name || "زائر").trim().slice(0, 120) || "زائر",
+        String(body.contact || "").trim().slice(0, 160),
+        category,
+        message,
+        String(body.app_version || "").trim().slice(0, 40),
+        String(body.device_info || "").trim().slice(0, 160),
+        imageKey,
+        imageType,
+        imageBytes ? imageBytes.byteLength : 0
+      ).run();
+    } catch (error) {
+      if (imageKey) await r2.delete(imageKey).catch(() => {});
+      throw error;
+    }
+    queueAdminPush(context, sendAdminPush(db, env, {
+      title: "بلاغ جديد عن تطبيق خُطبة",
+      body: category,
+      data: { type: "app_feedback", section: "developer", feedback_id: result.meta.last_row_id },
+      permissions: ["app_releases.manage"],
+    }));
+    return jsonResponse({ ok: true, id: String(result.meta.last_row_id), has_image: Boolean(imageKey) }, 201, origin);
+  }
+
+  if (path === "/app-reviews" && (method === "GET" || method === "POST")) {
+    if (!db) return jsonResponse({ error: "خدمة الأسئلة والتقييمات غير متاحة حالياً." }, 503, origin);
+    await ensureAppReviewsTable(db);
+    if (method === "GET") {
+      const { results = [] } = await db.prepare(
+        "SELECT id, kind, name, rating, message, answer, created_at FROM app_reviews WHERE status = 'approved' ORDER BY id DESC LIMIT 100"
+      ).all();
+      const agg = await db.prepare(
+        "SELECT COUNT(*) AS ratings, AVG(rating) AS average FROM app_reviews WHERE status = 'approved' AND kind = 'rating' AND rating IS NOT NULL"
+      ).first();
+      return jsonResponse({ items: results.map((r) => ({ ...r, id: String(r.id) })),
+        ratings_count: Number(agg?.ratings || 0),
+        average_rating: agg?.average ? Math.round(Number(agg.average) * 10) / 10 : null }, 200, origin);
+    }
+    if (Number(request.headers.get("Content-Length") || 0) > 16 * 1024) {
+      return jsonResponse({ error: "المشاركة كبيرة جداً." }, 413, origin);
+    }
+    const body = await request.json().catch(() => ({}));
+    if (String(body.website_url || "").trim()) return jsonResponse({ error: "تعذر إرسال المشاركة." }, 400, origin);
+    const kind = body.kind === "rating" ? "rating" : "question";
+    const message = String(body.message || "").trim();
+    if (message.length < 5 || message.length > 2000) {
+      return jsonResponse({ error: "اكتب سؤالك أو تقييمك في 5 إلى 2000 حرف." }, 400, origin);
+    }
+    if (/(https?:\/\/|www\.|[a-z0-9-]+\.(com|net|org|io|me|info|xyz|top|site|online)\b)/i.test(message)) {
+      return jsonResponse({ error: "لا يُسمح بإضافة روابط في الأسئلة والتقييمات." }, 400, origin);
+    }
+    let rating = null;
+    if (kind === "rating") {
+      rating = Number(body.rating);
+      if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+        return jsonResponse({ error: "اختر تقييماً من نجمة إلى خمس نجوم." }, 400, origin);
+      }
+    }
+    const contentHash = await sha256Hex(`app-review:${kind}:${message.toLowerCase().replace(/\s+/g, " ")}`);
+    const duplicate = await db.prepare(
+      "SELECT id FROM app_reviews WHERE content_hash = ? AND status IN ('pending','approved') LIMIT 1"
+    ).bind(contentHash).first();
+    if (duplicate) return jsonResponse({ error: "هذه المشاركة مرسلة من قبل." }, 409, origin);
+    await ensureAppFeedbackTables(db);
+    const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+    const ipHash = await sha256Hex(`app-review:${clientIp}`);
+    const slot = await db.prepare(
+      `INSERT INTO app_feedback_rate_limits (ip_hash, last_submitted_at)
+       VALUES (?, unixepoch())
+       ON CONFLICT (ip_hash) DO UPDATE SET last_submitted_at = unixepoch()
+       WHERE app_feedback_rate_limits.last_submitted_at <= unixepoch() - 60
+       RETURNING last_submitted_at`
+    ).bind(ipHash).first();
+    if (!slot) return jsonResponse({ error: "يمكنك إرسال مشاركة جديدة بعد دقيقة." }, 429, origin);
+    const result = await db.prepare(
+      "INSERT INTO app_reviews (kind, name, rating, message, content_hash) VALUES (?, ?, ?, ?, ?)"
+    ).bind(kind, String(body.name || "زائر").trim().slice(0, 80) || "زائر", rating, message, contentHash).run();
+    queueAdminPush(context, sendAdminPush(db, env, {
+      title: kind === "rating" ? "تقييم جديد لتطبيق خُطبة" : "سؤال جديد للمطوّر",
+      body: message.slice(0, 160),
+      data: { type: "app_review", section: "developer", review_id: result.meta.last_row_id },
+      permissions: ["app_releases.manage"],
+    }));
+    return jsonResponse({ ok: true, id: String(result.meta.last_row_id), status: "pending" }, 201, origin);
+  }
+
+  if (path === "/admin/app-reviews" || /^\/admin\/app-reviews\/\d+$/.test(path)) {
+    if (!db) return jsonResponse({ error: "خدمة الأسئلة والتقييمات غير متاحة حالياً." }, 503, origin);
+    const actor = await getD1SessionUser(db, request).catch(() => null);
+    if (!actor) return jsonResponse({ error: "سجّل الدخول أولاً." }, 401, origin);
+    if (!hasPermission(actor, "app_releases.manage")) {
+      return jsonResponse({ error: "ليس لديك صلاحية مراجعة أسئلة التطبيق وتقييماته." }, 403, origin);
+    }
+    await ensureAppReviewsTable(db);
+    if (path === "/admin/app-reviews" && method === "GET") {
+      const { results = [] } = await db.prepare(
+        "SELECT id, kind, name, rating, message, answer, status, created_at, updated_at FROM app_reviews ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END, id DESC LIMIT 200"
+      ).all();
+      const counts = await db.prepare(
+        "SELECT COUNT(*) AS total, SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending_count FROM app_reviews"
+      ).first();
+      return jsonResponse({ items: results.map((r) => ({ ...r, id: String(r.id) })),
+        total: Number(counts?.total || 0), pending_count: Number(counts?.pending_count || 0) }, 200, origin);
+    }
+    const reviewId = path.split("/")[3];
+    if (method === "PATCH") {
+      const body = await request.json().catch(() => ({}));
+      const status = String(body.status || "");
+      if (!["pending", "approved", "rejected"].includes(status)) {
+        return jsonResponse({ error: "حالة المشاركة غير معروفة." }, 400, origin);
+      }
+      const answer = String(body.answer || "").trim().slice(0, 2000);
+      const result = await db.prepare(
+        "UPDATE app_reviews SET status = ?, answer = ?, updated_at = datetime('now') WHERE id = ?"
+      ).bind(status, answer, reviewId).run();
+      if (Number(result.meta?.changes || 0) === 0) return jsonResponse({ error: "المشاركة غير موجودة." }, 404, origin);
+      await writeAuditLog(db, request, "UPDATE_APP_REVIEW", `${reviewId}:${status}`);
+      return jsonResponse({ ok: true, id: reviewId, status }, 200, origin);
+    }
+    if (method === "DELETE") {
+      const result = await db.prepare("DELETE FROM app_reviews WHERE id = ?").bind(reviewId).run();
+      if (Number(result.meta?.changes || 0) === 0) return jsonResponse({ error: "المشاركة غير موجودة." }, 404, origin);
+      await writeAuditLog(db, request, "DELETE_APP_REVIEW", reviewId);
+      return jsonResponse({ ok: true, id: reviewId }, 200, origin);
+    }
+    return jsonResponse({ error: "الطريقة غير مدعومة." }, 405, origin);
+  }
+
+  if (path === "/admin/app-feedback" || /^\/admin\/app-feedback\/\d+(\/image)?$/.test(path)) {
+    if (!db) return jsonResponse({ error: "خدمة الملاحظات غير متاحة حالياً." }, 503, origin);
+    const actor = await getD1SessionUser(db, request).catch(() => null);
+    if (!actor) return jsonResponse({ error: "سجّل الدخول أولاً." }, 401, origin);
+    if (!hasPermission(actor, "app_releases.manage")) {
+      return jsonResponse({ error: "ليس لديك صلاحية عرض ملاحظات التطبيق." }, 403, origin);
+    }
+    await ensureAppFeedbackTables(db);
+    if (path === "/admin/app-feedback" && method === "GET") {
+      const { results = [] } = await db.prepare(
+        "SELECT id, name, contact, category, message, app_version, device_info, status, image_type, image_size, CASE WHEN image_key != '' THEN 1 ELSE 0 END AS has_image, created_at, updated_at FROM app_feedback ORDER BY CASE status WHEN 'new' THEN 0 WHEN 'read' THEN 1 WHEN 'resolved' THEN 2 ELSE 3 END, id DESC LIMIT 200"
+      ).all();
+      const counts = await db.prepare(
+        "SELECT COUNT(*) AS total, SUM(CASE WHEN status = 'new' THEN 1 ELSE 0 END) AS new_count FROM app_feedback"
+      ).first();
+      return jsonResponse({
+        items: results.map((row) => ({ ...row, id: String(row.id) })),
+        total: Number(counts?.total || 0),
+        new_count: Number(counts?.new_count || 0),
+      }, 200, origin);
+    }
+    const feedbackId = path.split("/")[3];
+    if (path.endsWith("/image") && method === "GET") {
+      if (!r2) return jsonResponse({ error: "خدمة الصور غير متاحة حالياً." }, 503, origin);
+      const row = await db.prepare("SELECT image_key, image_type FROM app_feedback WHERE id = ?").bind(feedbackId).first();
+      if (!row?.image_key) return jsonResponse({ error: "لا توجد صورة مرفقة مع هذا البلاغ." }, 404, origin);
+      const object = await r2.get(row.image_key);
+      if (!object) return jsonResponse({ error: "الصورة المرفقة غير موجودة." }, 404, origin);
+      return new Response(object.body, {
+        headers: {
+          "Content-Type": APP_FEEDBACK_IMAGE_TYPES[row.image_type] ? row.image_type : "application/octet-stream",
+          "Content-Length": String(object.size),
+          "Cache-Control": "private, no-store",
+          "Content-Security-Policy": "sandbox",
+          "X-Content-Type-Options": "nosniff",
+          ...corsHeaders(origin),
+        },
+      });
+    }
+    if (method === "PATCH") {
+      const body = await request.json().catch(() => ({}));
+      const status = String(body.status || "");
+      if (!APP_FEEDBACK_STATUSES.includes(status)) return jsonResponse({ error: "حالة الملاحظة غير معروفة." }, 400, origin);
+      const result = await db.prepare("UPDATE app_feedback SET status = ?, updated_at = datetime('now') WHERE id = ?")
+        .bind(status, feedbackId).run();
+      if (Number(result.meta?.changes || 0) === 0) return jsonResponse({ error: "الملاحظة غير موجودة." }, 404, origin);
+      await writeAuditLog(db, request, "UPDATE_APP_FEEDBACK", `${feedbackId}:${status}`);
+      return jsonResponse({ ok: true, id: feedbackId, status }, 200, origin);
+    }
+    if (method === "DELETE") {
+      const existing = await db.prepare("SELECT image_key FROM app_feedback WHERE id = ?").bind(feedbackId).first();
+      const result = await db.prepare("DELETE FROM app_feedback WHERE id = ?").bind(feedbackId).run();
+      if (Number(result.meta?.changes || 0) === 0) return jsonResponse({ error: "الملاحظة غير موجودة." }, 404, origin);
+      if (existing?.image_key && r2) await r2.delete(existing.image_key).catch(() => {});
+      await writeAuditLog(db, request, "DELETE_APP_FEEDBACK", feedbackId);
+      return jsonResponse({ ok: true, id: feedbackId }, 200, origin);
+    }
+    return jsonResponse({ error: "الطريقة غير مدعومة." }, 405, origin);
   }
 
   if (["/admin/app-release", "/admin/app-release/upload"].includes(path)) {
@@ -1332,8 +1897,8 @@ async function handleApiRoute(request, env, url, context) {
     await ensureAppReleasesTable(db);
 
     if (path === "/admin/app-release" && method === "GET") {
-      const row = await db.prepare("SELECT status, version, release_notes, r2_key, apk_url, file_size, uploaded_at, updated_at FROM app_releases WHERE id = 1").first();
-      return jsonResponse(row || { status: "coming_soon", version: "", release_notes: "", r2_key: "", apk_url: "", file_size: 0, uploaded_at: null }, 200, origin);
+      const row = await db.prepare("SELECT status, version, release_notes, r2_key, apk_url, file_size, downloads, uploaded_at, updated_at FROM app_releases WHERE id = 1").first();
+      return jsonResponse(row || { status: "coming_soon", version: "", release_notes: "", r2_key: "", apk_url: "", file_size: 0, downloads: 0, uploaded_at: null }, 200, origin);
     }
 
     if (path === "/admin/app-release" && method === "PATCH") {
@@ -1352,15 +1917,15 @@ async function handleApiRoute(request, env, url, context) {
           r2_key=excluded.r2_key, apk_url=excluded.apk_url, file_size=excluded.file_size, uploaded_at=excluded.uploaded_at, updated_at=datetime('now')`)
         .bind(status, version, notes, existing?.r2_key || "", existing?.apk_url || "", Number(existing?.file_size || 0), existing?.uploaded_at || null).run();
       await writeAuditLog(db, request, "UPDATE_APP_RELEASE", `${status}:${version}`);
-      const row = await db.prepare("SELECT status, version, release_notes, r2_key, apk_url, file_size, uploaded_at, updated_at FROM app_releases WHERE id = 1").first();
+      const row = await db.prepare("SELECT status, version, release_notes, r2_key, apk_url, file_size, downloads, uploaded_at, updated_at FROM app_releases WHERE id = 1").first();
       return jsonResponse(row, 200, origin);
     }
 
     if (path === "/admin/app-release/upload" && method === "POST") {
       if (!r2) return jsonResponse({ error: "تخزين R2 غير متاح حالياً." }, 503, origin);
-      const filename = String(request.headers.get("X-App-Filename") || "").trim();
+      const filename = decodeHeaderValue(request.headers.get("X-App-Filename"));
       const version = String(request.headers.get("X-App-Version") || "").trim();
-      const releaseNotes = String(request.headers.get("X-Release-Notes") || "").trim().slice(0, 4000);
+      const releaseNotes = decodeHeaderValue(request.headers.get("X-Release-Notes")).slice(0, 4000);
       const desiredStatus = String(request.headers.get("X-App-Status") || "coming_soon");
       const contentType = String(request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
       const size = Number(request.headers.get("Content-Length") || request.headers.get("X-App-File-Size") || 0);
@@ -1404,21 +1969,23 @@ async function handleApiRoute(request, env, url, context) {
 
       const key = `apps/khutba/${version}/${crypto.randomUUID()}.apk`;
       let streamedBytes = 0;
+      // R2 يرفض أي stream مجهول الطول؛ FixedLengthStream يعيد الطول المعلن بعد الفحص.
       const boundedBody = replayBody.pipeThrough(new TransformStream({
         transform(chunk, controller) {
           streamedBytes += chunk.byteLength;
           if (streamedBytes > APP_RELEASE_MAX_BYTES) throw new Error("APP_RELEASE_TOO_LARGE");
           controller.enqueue(chunk);
         },
-      }));
+      })).pipeThrough(new FixedLengthStream(size));
       try {
         await r2.put(key, boundedBody, { httpMetadata: { contentType: "application/vnd.android.package-archive", cacheControl: "public, max-age=31536000, immutable" } });
       } catch (uploadError) {
+        await r2.delete(key).catch(() => {});
         if (streamedBytes > APP_RELEASE_MAX_BYTES) {
-          await r2.delete(key).catch(() => {});
           return jsonResponse({ error: "الحد الأقصى لحجم APK هو 95 ميغابايت حالياً." }, 413, origin);
         }
-        throw uploadError;
+        console.error("app-release upload failed", uploadError);
+        return jsonResponse({ error: "تعذر حفظ ملف APK في التخزين؛ حاول مرة أخرى." }, 502, origin);
       }
       if (streamedBytes !== size) {
         await r2.delete(key).catch(() => {});
@@ -1432,7 +1999,7 @@ async function handleApiRoute(request, env, url, context) {
           r2_key=excluded.r2_key, apk_url=excluded.apk_url, file_size=excluded.file_size, uploaded_at=excluded.uploaded_at, updated_at=datetime('now')`)
         .bind(desiredStatus, version, releaseNotes, key, apkUrl, size, uploadedAt).run();
       await writeAuditLog(db, request, "UPLOAD_APP_RELEASE", `${version}:${size}`);
-      const row = await db.prepare("SELECT status, version, release_notes, r2_key, apk_url, file_size, uploaded_at, updated_at FROM app_releases WHERE id = 1").first();
+      const row = await db.prepare("SELECT status, version, release_notes, r2_key, apk_url, file_size, downloads, uploaded_at, updated_at FROM app_releases WHERE id = 1").first();
       return jsonResponse(row, 201, origin);
     }
 
@@ -1455,6 +2022,8 @@ async function handleApiRoute(request, env, url, context) {
   }
 
   if ((path === "/ai/analyze-audio" && method === "POST") || (path === "/ai/health" && method === "GET")) {
+    // ميزة الذكاء الاصطناعي معطّلة مؤقتاً بطلب عمار حتى يعود إليها.
+    return jsonResponse({ ok: false, code: "ai_disabled", error: "ميزة الذكاء الاصطناعي معطّلة مؤقتاً." }, 503, origin);
     try {
       if (!db) return jsonResponse({ ok: false, error: "خدمة الدخول غير متاحة حالياً." }, 503, origin);
       const sessionUser = await getD1SessionUser(db, request);
@@ -1505,13 +2074,14 @@ async function handleApiRoute(request, env, url, context) {
     const { prefix, stream } = await readUploadPrefix(request.body);
     if (!uploadSignatureOk(ext, prefix)) return jsonResponse({ error: "محتوى الملف لا يطابق صيغته المعلنة." }, 415, origin);
     let streamedBytes = 0;
-    const bounded = stream.pipeThrough(new TransformStream({
+    let bounded = stream.pipeThrough(new TransformStream({
       transform(chunk, controller) {
         streamedBytes += chunk.byteLength;
         if (streamedBytes > UPLOAD_MAX_BYTES) throw new Error("UPLOAD_TOO_LARGE");
         controller.enqueue(chunk);
       },
     }));
+    if (declaredSize > 0) bounded = bounded.pipeThrough(new FixedLengthStream(declaredSize));
     try {
       await r2.put(key, bounded, {
         httpMetadata: { contentType: UPLOAD_TYPES[ext][0], cacheControl: "public, max-age=2592000" },
@@ -1592,6 +2162,17 @@ async function handleApiRoute(request, env, url, context) {
     }
     const obj = method === "HEAD" ? meta : await r2.get(key, range ? { range } : {});
     if (!obj) return jsonResponse({ error: "الملف غير موجود في R2" }, 404, origin);
+    // عدّ تحميلات تطبيق خُطبة: طلب GET كامل (أو بدء نطاق من الصفر)، دون معاينة الإدارة.
+    const isAppDownload = /^apps\/khutba\/[A-Za-z0-9._+/-]+\.apk$/i.test(key)
+      && method === "GET" && (!range || range.offset === 0)
+      && url.searchParams.get("preview") !== "1";
+    if (isAppDownload && db) {
+      const countDownload = (async () => {
+        await ensureAppReleasesTable(db);
+        await db.prepare("UPDATE app_releases SET downloads = downloads + 1 WHERE id = 1").run();
+      })().catch(() => {});
+      if (context?.waitUntil) context.waitUntil(countDownload); else await countDownload;
+    }
     const headers = new Headers(corsHeaders(origin));
     const extName = (key.match(/\.([a-z0-9]+)$/i)?.[1] || "").toLowerCase();
     const mime = extName === "apk"
@@ -1600,7 +2181,7 @@ async function handleApiRoute(request, env, url, context) {
     headers.set("Content-Type", mime);
     headers.set("Content-Security-Policy", "sandbox");
     headers.set("Accept-Ranges", "bytes");
-    headers.set("Cache-Control", key.startsWith("media/") ? "public, max-age=2592000" : "public, max-age=86400");
+    headers.set("Cache-Control", key.startsWith("apps/khutba/") ? "private, no-store" : key.startsWith("media/") ? "public, max-age=2592000" : "public, max-age=86400");
     if (range) {
       const first = range.offset;
       const last = first + range.length - 1;
@@ -1799,6 +2380,11 @@ async function handleApiRoute(request, env, url, context) {
               return { id: localUser.id, name: localUser.name, email: localUser.email, username: localUser.username,
                 role: roleKey, roleLabel: role?.label || roleKey,
                 permissions: await effectivePermissions(db, localUser),
+                hasAvatar: await (async () => {
+                  await ensureAvatarColumns(db);
+                  const r = await db.prepare("SELECT avatar_key FROM users WHERE id = ?").bind(localUser.id).first().catch(() => null);
+                  return Boolean(r?.avatar_key);
+                })(),
                 mustChangePassword: Boolean(localUser.must_change_password) };
             })(),
           },
@@ -1818,8 +2404,11 @@ async function handleApiRoute(request, env, url, context) {
         const row = await db.prepare("SELECT admin_notice_seen FROM users WHERE id = ?").bind(actor.id).first();
         adminNoticeSeen = String(row?.admin_notice_seen || "");
       } catch (_) { /* العمود يُنشأ عند أول تسجيل مشاهدة */ }
+      await ensureAvatarColumns(db);
+      const avatarRow = await db.prepare("SELECT avatar_key FROM users WHERE id = ?").bind(actor.id).first().catch(() => null);
       return jsonResponse({ id: actor.id, name: actor.name, email: actor.email, username: actor.username,
-        role: actor.role, roleLabel: actor.roleLabel, permissions: actor.permissions, adminNoticeSeen }, 200, origin);
+        role: actor.role, roleLabel: actor.roleLabel, permissions: actor.permissions, adminNoticeSeen,
+        hasAvatar: Boolean(avatarRow?.avatar_key) }, 200, origin);
     }
 
     if (path === "/auth/admin-notice-seen" && method === "POST") {
@@ -1833,6 +2422,208 @@ async function handleApiRoute(request, env, url, context) {
       try { await db.prepare("ALTER TABLE users ADD COLUMN admin_notice_seen TEXT DEFAULT ''").run(); } catch (_) {}
       await db.prepare("UPDATE users SET admin_notice_seen = ? WHERE id = ?").bind(version, actor.id).run();
       return jsonResponse({ ok: true, adminNoticeSeen: version }, 200, origin);
+    }
+
+
+    // صورة بروفايل المستخدم نفسه فقط: رفع/عرض/حذف، ولا يقدر أحد على صورة غيره.
+    if (path === "/auth/avatar" && ["GET", "POST", "DELETE"].includes(method)) {
+      const actor = await getD1SessionUser(db, request);
+      if (!actor) return jsonResponse({ error: "سجّل الدخول أولاً." }, 401, origin);
+      await ensureAvatarColumns(db);
+      const current = await db.prepare("SELECT avatar_key, avatar_type FROM users WHERE id = ?")
+        .bind(actor.id).first().catch(() => null);
+      if (method === "GET") {
+        if (!current?.avatar_key) return jsonResponse({ error: "لا توجد صورة بروفايل." }, 404, origin);
+        if (!r2) return jsonResponse({ error: "خدمة الصور غير متاحة حالياً." }, 503, origin);
+        const object = await r2.get(current.avatar_key);
+        if (!object) return jsonResponse({ error: "صورة البروفايل غير موجودة." }, 404, origin);
+        return new Response(object.body, { headers: {
+          "Content-Type": AVATAR_IMAGE_TYPES[current.avatar_type] ? current.avatar_type : "application/octet-stream",
+          "Content-Length": String(object.size),
+          "Cache-Control": "private, no-store",
+          "Content-Security-Policy": "sandbox",
+          "X-Content-Type-Options": "nosniff",
+          ...corsHeaders(origin),
+        } });
+      }
+      if (method === "DELETE") {
+        await db.prepare("UPDATE users SET avatar_key = '', avatar_type = '' WHERE id = ?").bind(actor.id).run();
+        if (current?.avatar_key && r2) await r2.delete(current.avatar_key).catch(() => {});
+        await writeAuditLog(db, request, "DELETE_AVATAR", actor.username || actor.email);
+        return jsonResponse({ ok: true, hasAvatar: false }, 200, origin);
+      }
+      // POST: نفس صرامة صور البلاغات لكن بحد أصغر يناسب صورة بروفايل.
+      if (!r2) return jsonResponse({ error: "خدمة رفع الصور غير متاحة حالياً." }, 503, origin);
+      if (Number(request.headers.get("Content-Length") || 0) > AVATAR_MAX_BYTES + 64 * 1024) {
+        return jsonResponse({ error: "حجم الصورة أكبر من 2 ميغابايت. اختر صورة أصغر." }, 413, origin);
+      }
+      const form = await request.formData().catch(() => null);
+      const file = form?.get("image");
+      if (!file || typeof file !== "object" || !file.size) {
+        return jsonResponse({ error: "اختر صورة أولاً." }, 400, origin);
+      }
+      if (file.size > AVATAR_MAX_BYTES) {
+        return jsonResponse({ error: "حجم الصورة أكبر من 2 ميغابايت. اختر صورة أصغر." }, 413, origin);
+      }
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (bytes.byteLength > AVATAR_MAX_BYTES) {
+        return jsonResponse({ error: "حجم الصورة أكبر من 2 ميغابايت. اختر صورة أصغر." }, 413, origin);
+      }
+      const type = detectFeedbackImageType(bytes);
+      if (!AVATAR_IMAGE_TYPES[type]) {
+        return jsonResponse({ error: "صورة البروفايل يجب أن تكون بصيغة JPG أو PNG أو WebP." }, 400, origin);
+      }
+      const dims = feedbackImageDimensions(bytes, type);
+      if (!dims || dims[0] < 1 || dims[1] < 1 || dims[0] > AVATAR_MAX_SIDE ||
+          dims[1] > AVATAR_MAX_SIDE || dims[0] * dims[1] > AVATAR_MAX_PIXELS) {
+        return jsonResponse({ error: "أبعاد الصورة كبيرة جداً. اختر صورة عادية لا تتجاوز 2000×2000." }, 400, origin);
+      }
+      const key = `avatars/${actor.id}/${crypto.randomUUID()}.${AVATAR_IMAGE_TYPES[type]}`;
+      await r2.put(key, bytes, { httpMetadata: { contentType: type, cacheControl: "private, no-store" } });
+      try {
+        await db.prepare("UPDATE users SET avatar_key = ?, avatar_type = ? WHERE id = ?")
+          .bind(key, type, actor.id).run();
+      } catch (error) {
+        await r2.delete(key).catch(() => {});
+        throw error;
+      }
+      if (current?.avatar_key && current.avatar_key !== key) {
+        await r2.delete(current.avatar_key).catch(() => {});
+      }
+      await writeAuditLog(db, request, "UPDATE_AVATAR", actor.username || actor.email);
+      return jsonResponse({ ok: true, hasAvatar: true }, 200, origin);
+    }
+
+    // إشعارات داخل تطبيق الإدارة: عدّادات الجديد حسب الصلاحية + تنبيهات المطوّر.
+    // تظهر عند فتح التطبيق/تحديثه فقط؛ لا push والتلفون مقفل.
+    if (path.startsWith("/admin/notifications")) {
+      const actor = await getD1SessionUser(db, request).catch(() => null);
+      if (!actor) return jsonResponse({ error: "سجّل الدخول أولاً." }, 401, origin);
+      await ensureNotificationTables(db);
+      const isDeveloperRecipient = hasPermission(actor, "app_releases.manage");
+      if (path === "/admin/notifications" && method === "GET") {
+        const state = await db.prepare(
+          "SELECT feedback_seen_id, reviews_seen_id FROM user_notification_state WHERE user_id = ?"
+        ).bind(actor.id).first().catch(() => null);
+        const out = { feedback_new: 0, feedback_unseen: 0, reviews_pending: 0, reviews_unseen: 0,
+          sheikh_questions_pending: 0, alerts_unread: 0, alerts: [],
+          is_developer_recipient: isDeveloperRecipient,
+          can_send_alert: canSendDeveloperAlert(actor) };
+        if (isDeveloperRecipient) {
+          await ensureAppFeedbackTables(db);
+          await ensureAppReviewsTable(db);
+          const fb = await db.prepare(
+            "SELECT SUM(CASE WHEN status = 'new' THEN 1 ELSE 0 END) AS new_count, SUM(CASE WHEN id > ? THEN 1 ELSE 0 END) AS unseen FROM app_feedback"
+          ).bind(Number(state?.feedback_seen_id || 0)).first();
+          out.feedback_new = Number(fb?.new_count || 0);
+          out.feedback_unseen = Number(fb?.unseen || 0);
+          const rv = await db.prepare(
+            "SELECT SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending, SUM(CASE WHEN status = 'pending' AND id > ? THEN 1 ELSE 0 END) AS unseen FROM app_reviews"
+          ).bind(Number(state?.reviews_seen_id || 0)).first();
+          out.reviews_pending = Number(rv?.pending || 0);
+          out.reviews_unseen = Number(rv?.unseen || 0);
+          const unread = await db.prepare(
+            `SELECT COUNT(*) AS count FROM developer_alerts a
+             WHERE NOT EXISTS (SELECT 1 FROM developer_alert_reads r WHERE r.alert_id = a.id AND r.user_id = ?)`
+          ).bind(actor.id).first();
+          out.alerts_unread = Number(unread?.count || 0);
+          const { results = [] } = await db.prepare(
+            `SELECT a.id, a.sender_name, a.message, a.created_at,
+                    EXISTS (SELECT 1 FROM developer_alert_reads r WHERE r.alert_id = a.id AND r.user_id = ?) AS is_read
+             FROM developer_alerts a ORDER BY a.id DESC LIMIT 20`
+          ).bind(actor.id).all();
+          out.alerts = results.map((r) => ({ ...r, id: String(r.id), is_read: Boolean(r.is_read) }));
+        }
+        if (hasPermission(actor, "questions.moderate") || hasPermission(actor, "questions.answer")) {
+          const q = await db.prepare(
+            "SELECT COUNT(*) AS count FROM questions WHERE LOWER(COALESCE(status, 'pending')) = 'pending'"
+          ).first().catch(() => null);
+          out.sheikh_questions_pending = Number(q?.count || 0);
+        }
+        out.total_unseen = out.feedback_unseen + out.reviews_unseen + out.alerts_unread;
+        return jsonResponse(out, 200, origin);
+      }
+      if (path === "/admin/notifications/seen" && method === "POST") {
+        if (!isDeveloperRecipient) return jsonResponse({ error: "ليس لديك صلاحية إشعارات التطبيق." }, 403, origin);
+        await ensureAppFeedbackTables(db);
+        await ensureAppReviewsTable(db);
+        const fb = await db.prepare("SELECT COALESCE(MAX(id), 0) AS max_id FROM app_feedback").first();
+        const rv = await db.prepare("SELECT COALESCE(MAX(id), 0) AS max_id FROM app_reviews").first();
+        await db.prepare(
+          `INSERT INTO user_notification_state (user_id, feedback_seen_id, reviews_seen_id, updated_at)
+           VALUES (?, ?, ?, datetime('now'))
+           ON CONFLICT (user_id) DO UPDATE SET feedback_seen_id = excluded.feedback_seen_id,
+             reviews_seen_id = excluded.reviews_seen_id, updated_at = datetime('now')`
+        ).bind(actor.id, Number(fb?.max_id || 0), Number(rv?.max_id || 0)).run();
+        return jsonResponse({ ok: true }, 200, origin);
+      }
+      if (path === "/admin/notifications/alert" && method === "POST") {
+        if (!canSendDeveloperAlert(actor)) {
+          return jsonResponse({ error: "تنبيه المطوّر متاح للمديرين فقط." }, 403, origin);
+        }
+        if (Number(request.headers.get("Content-Length") || 0) > 16 * 1024) {
+          return jsonResponse({ error: "التنبيه كبير جداً." }, 413, origin);
+        }
+        const body = await request.json().catch(() => ({}));
+        const message = String(body.message || "").trim();
+        if (message.length < 3 || message.length > 500) {
+          return jsonResponse({ error: "اكتب التنبيه في 3 إلى 500 حرف." }, 400, origin);
+        }
+        // حد ضد الإزعاج كنمط تذكير الشيخ: تنبيه واحد في الساعة لكل مرسِل.
+        const last = await db.prepare(
+          "SELECT id FROM developer_alerts WHERE sender_id = ? AND created_at > datetime('now', '-1 hour') LIMIT 1"
+        ).bind(actor.id).first();
+        if (last) {
+          return jsonResponse({ error: "أرسلت تنبيهاً خلال الساعة الماضية. انتظر قليلاً قبل إرسال تنبيه آخر." }, 429, origin);
+        }
+        const result = await db.prepare(
+          "INSERT INTO developer_alerts (sender_id, sender_name, message) VALUES (?, ?, ?)"
+        ).bind(actor.id, String(actor.name || actor.username || "").slice(0, 80), message).run();
+        await writeAuditLog(db, request, "DEVELOPER_ALERT", message.slice(0, 200));
+        queueAdminPush(context, sendAdminPush(db, env, {
+          title: "تنبيه للمطوّر",
+          body: message.slice(0, 160),
+          data: { type: "developer_alert", section: "developer", alert_id: result.meta.last_row_id },
+          permissions: ["app_releases.manage"],
+          excludeUserId: actor.id,
+        }));
+        return jsonResponse({ ok: true, id: String(result.meta.last_row_id) }, 201, origin);
+      }
+      if (path === "/admin/notifications/alerts/read" && method === "POST") {
+        if (!isDeveloperRecipient) return jsonResponse({ error: "ليس لديك صلاحية إشعارات التطبيق." }, 403, origin);
+        await db.prepare(
+          `INSERT OR IGNORE INTO developer_alert_reads (alert_id, user_id)
+           SELECT id, ? FROM developer_alerts`
+        ).bind(actor.id).run();
+        return jsonResponse({ ok: true }, 200, origin);
+      }
+      if (path === "/admin/notifications/push-token" && ["POST", "DELETE"].includes(method)) {
+        await ensureAdminPushTable(db);
+        const token = String((await request.json().catch(() => ({}))).registration_token || "").trim();
+        if (token.length < 20 || token.length > 4096 || /\s/.test(token)) {
+          return jsonResponse({ error: "رمز الجهاز غير صالح." }, 400, origin);
+        }
+        if (method === "POST") {
+          await db.prepare(`INSERT INTO admin_push_devices (registration_token, user_id, platform, updated_at)
+            VALUES (?, ?, 'android', datetime('now'))
+            ON CONFLICT(registration_token) DO UPDATE SET user_id = excluded.user_id, updated_at = datetime('now')`)
+            .bind(token, actor.id).run();
+        } else {
+          await db.prepare("DELETE FROM admin_push_devices WHERE user_id = ? AND registration_token = ?")
+            .bind(actor.id, token).run();
+        }
+        return jsonResponse({ ok: true }, 200, origin);
+      }
+      if (path === "/admin/notifications/push-test" && method === "POST") {
+        const result = await sendAdminPush(db, env, {
+          title: "اختبار إشعارات الإدارة",
+          body: "إشعارات تطبيق الإدارة تعمل على هذا الجهاز.",
+          data: { type: "test", section: "overview" },
+          onlyUserId: actor.id,
+        }).catch(() => ({ registered: 0, accepted: 0, failures: ["service_account_or_oauth_error"] }));
+        return jsonResponse(result, 200, origin);
+      }
+      return jsonResponse({ error: "الطريقة غير مدعومة." }, 405, origin);
     }
 
     if (path === "/auth/change-password" && method === "POST") {
@@ -2575,6 +3366,13 @@ async function handleApiRoute(request, env, url, context) {
       const forcedDraft = materialStatus === "published" && !hasPermission(creator, "content.publish");
       if (forcedDraft) materialStatus = "draft";
       const cType = b.content_type || b.contentType || b.type || (audioUrl ? "audio" : docUrl ? "book" : "article");
+      // منع تكرار المادة عند إعادة الحفظ بعد انقطاع الرد: العنوان نفسه مع رابط الملف نفسه.
+      const duplicate = await db.prepare(
+        `SELECT * FROM materials WHERE TRIM(title) = TRIM(?)
+         AND ((? != '' AND audio_url = ?) OR (? != '' AND document_url = ?) OR (? IS NOT NULL AND storage_key = ?))
+         ORDER BY id ASC LIMIT 1`
+      ).bind(b.title || "مادة جديدة", audioUrl || "", audioUrl || "", docUrl || "", docUrl || "", storageKey, storageKey).first();
+      if (duplicate) return jsonResponse({ ...duplicate, duplicate: true }, 200, origin);
       const res = await db
         .prepare(
           `INSERT INTO materials
@@ -2772,6 +3570,12 @@ async function handleApiRoute(request, env, url, context) {
         .catch((error) => console.warn("Question saved; push delivery unavailable", error?.message || "unknown error"));
       if (context?.waitUntil) context.waitUntil(pushDelivery);
       else await pushDelivery;
+      queueAdminPush(context, sendAdminPush(db, env, {
+        title: "سؤال جديد للشيخ",
+        body: "وصل سؤال جديد بانتظار الإجابة.",
+        data: { type: "sheikh_question", section: "questions", question_id: created.id },
+        permissions: ["questions.answer", "questions.moderate"],
+      }));
       return jsonResponse(created, 201, origin);
     }
     if (path.startsWith("/questions/") && ["PUT", "PATCH"].includes(method)) {
