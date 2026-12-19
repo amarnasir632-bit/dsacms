@@ -16,7 +16,7 @@
 | `apps/web` | الموقع العام ولوحة الإدارة | أساسي |
 | `services/api-worker` | الخادم وواجهة API على Cloudflare Worker | أساسي |
 | `apps/admin` | تطبيق الإدارة بـFlutter | جاهز، يعمل فعليًا |
-| `apps/khutba` | تطبيق خُطبة لعرض المحاضرات وتشغيلها | قيد التطوير، مصدره لم يُضمَّن بعد |
+| `apps/khutba` | تطبيق خُطبة لعرض المحاضرات وتشغيلها | غير مدرج في هذا المستودع ولا في رخصته مفتوحة المصدر |
 | `database` | مخطط D1 والبيانات التجريبية | أساسي |
 | `docs/thesis` | توثيق بحث التخرج ووثيقة المتطلبات | توثيق |
 | `tests` | قائمة الفحص الأمني والاختباري | توثيق |
@@ -174,6 +174,8 @@ flutter run --dart-define=DSACMS_API_BASE=http://localhost:8787/api
 
 الكود مرخّص برخصة MIT، راجع `LICENSE`. محتوى الشيخ وشعاره وهويته
 البصرية والمواد المنشورة ليست مشمولة بترخيص الكود، راجع `NOTICE.md`.
+تطبيق خُطبة ومصدره وموارده غير مدرجة في هذا المستودع، وغير مشمولة
+برخصة MIT ولا بأي رخصة مفتوحة المصدر فيه. جميع حقوق تطبيق خُطبة محفوظة لمطوّره أبو بكر حافظ.
 
 ## English Summary
 
@@ -184,4 +186,7 @@ D1 and R2, and a Flutter administration app in `apps/admin`. This is a
 clean-history reference repository, independent from the production
 website, and contains no secrets or real user data. Code is MIT
 licensed; the sheikh's content, logo, and visual identity are excluded
-from that license.
+from that license. The Khutba application, its source code, and its
+assets are not included in this repository and are not covered by the
+MIT or any other open-source license here; all rights to the Khutba
+application are reserved to its developer, Abu Bakr Hafiz.

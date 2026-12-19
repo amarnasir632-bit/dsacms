@@ -19,3 +19,15 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+Scope and exclusions (not part of the MIT grant):
+
+The MIT License above applies only to the DSACMS code and technical
+documentation included in this repository. It does NOT apply to the
+Khutba application (تطبيق خُطبة), its source code, or its assets: the
+Khutba application is not included in this repository and is not
+licensed under MIT or any other open-source license in this repository.
+جميع حقوق تطبيق خُطبة محفوظة لمطوّره أبو بكر حافظ.
+See NOTICE.md for the full ownership notice.
