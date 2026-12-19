@@ -48,7 +48,11 @@
    npx wrangler d1 execute dsacms-db --local --file=../../database/seed-demo.sql
    ```
 
-4. شغّل الخادم المحلي:
+4. افحص صياغة الخادم ثم شغّله محلياً:
+
+   ```bash
+   npm run check
+   ```
 
    ```bash
    npx wrangler dev
@@ -66,13 +70,23 @@
 
 ### تطبيق الإدارة محلياً
 
+من جذر المستودع:
+
 ```bash
 cd apps/admin
+```
+
+```bash
 flutter pub get
+```
+
+```bash
 flutter run --dart-define=DSACMS_API_BASE=http://localhost:8787/api
 ```
 
-على محاكي أندرويد قد تحتاج إلى عنوان `10.0.2.2` بدل `localhost`.
+على محاكي أندرويد استخدم `http://10.0.2.2:8787/api` بدل
+`localhost`، وعلى هاتف حقيقي استخدم عنوان جهازك على الشبكة المحلية.
+دون تمرير `DSACMS_API_BASE` يتصل التطبيق بالموقع الإنتاجي.
 
 ## ثانياً: النشر على Cloudflare (مجاني أو مدفوع)
 
@@ -140,7 +154,11 @@ flutter run --dart-define=DSACMS_API_BASE=http://localhost:8787/api
 
 ### بعد النشر
 
-- خذ نسخة احتياطية دورية من D1 بأمر `wrangler d1 export`.
+- خذ نسخة احتياطية دورية من D1:
+
+  ```bash
+  npx wrangler d1 export dsacms-db --remote --output=dsacms-backup.sql
+  ```
 - راقب استهلاك الطلبات والتخزين؛ الترقية إلى الخطة المدفوعة تكون
   عند تجاوز الحدود لا قبلها.
 - حدّث الهوية والمحتوى: محتوى الشيخ وشعاره وهويته ليست مشمولة

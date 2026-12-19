@@ -46,29 +46,129 @@ flowchart LR
 
 ## التشغيل المحلي
 
-لدليل كامل يشمل التشغيل المحلي والنشر على Cloudflare المجاني أو
-المدفوع وحدود الاستضافة التقليدية، راجع `docs/deployment.md`.
+المتطلبات: Git وNode.js حديث، وFlutter SDK لتطبيق الإدارة فقط.
+الدليل الكامل مع حل المشكلات في `docs/deployment.md`.
 
-المتطلبات: Node.js وCloudflare Wrangler، وFlutter SDK لتطبيق
-الإدارة.
+1. انسخ المستودع وادخل مجلد الخادم:
 
-```bash
-cd services/api-worker
-npm run check
-npx wrangler dev
-```
+   ```bash
+   git clone https://github.com/amarnasir632-bit/dsacms.git
+   ```
 
-قبل التشغيل الكامل، أنشئ قاعدة D1 وحاوية R2 خاصتين ببيئتك وعدّل
-`services/api-worker/wrangler.toml`. القيم الموجودة توضيحية، والأسرار
-تُضبط خارج Git. لتطبيق البيانات التجريبية راجع `database/README.md`.
+   ```bash
+   cd dsacms/services/api-worker
+   ```
 
-تطبيق الإدارة:
+2. أنشئ ملف `.dev.vars` داخل `services/api-worker` وضع فيه بيانات
+   مديرك الأول (قيم تعليمية، غيّر كلمة المرور، ولا ترفع الملف إلى Git):
+
+   ```ini
+   DSACMS_INITIAL_ADMIN_USERNAME=admin
+   DSACMS_INITIAL_ADMIN_EMAIL=admin@example.com
+   DSACMS_INITIAL_ADMIN_PASSWORD=CHANGE_ME_TO_A_STRONG_PASSWORD
+   ```
+
+3. احذف قسم `[[services]]` من `wrangler.toml` إن لم تكن لديك خدمة
+   أرشفة خارجية؛ فهو ربط اختياري وقد يمنع التشغيل المحلي.
+
+4. طبّق مخطط قاعدة البيانات والبيانات التجريبية محلياً:
+
+   ```bash
+   npx wrangler d1 execute dsacms-db --local --file=../../database/schema.sql
+   ```
+
+   ```bash
+   npx wrangler d1 execute dsacms-db --local --file=../../database/seed-demo.sql
+   ```
+
+5. افحص صياغة الخادم ثم شغّله:
+
+   ```bash
+   npm run check
+   ```
+
+   ```bash
+   npx wrangler dev
+   ```
+
+   افتح `http://localhost:8787` وسجّل الدخول إلى لوحة الإدارة ببيانات
+   المدير الأول، ثم غيّر كلمة المرور من داخل اللوحة.
+
+## النشر على Cloudflare Workers
+
+1. سجّل الدخول وأنشئ قاعدة D1 وحاوية R2 خاصتين بك:
+
+   ```bash
+   npx wrangler login
+   ```
+
+   ```bash
+   npx wrangler d1 create dsacms-db
+   ```
+
+   ```bash
+   npx wrangler r2 bucket create your-dsacms-media-bucket
+   ```
+
+2. عدّل `services/api-worker/wrangler.toml`: ضع معرّف D1 الذي أعطاك
+   إياه الأمر السابق مكان `REPLACE_WITH_YOUR_D1_DATABASE_ID`، واسم
+   حاوية R2 الخاصة بك، واحذف قسم `[[services]]` إن لم تستخدمه.
+
+3. طبّق المخطط على القاعدة البعيدة، دون البيانات التجريبية:
+
+   ```bash
+   npx wrangler d1 execute dsacms-db --remote --file=../../database/schema.sql
+   ```
+
+4. اضبط أسرار المدير الأول؛ سيطلب Wrangler القيمة منك، فلا تكتبها
+   في الكود أو Git:
+
+   ```bash
+   npx wrangler secret put DSACMS_INITIAL_ADMIN_USERNAME
+   ```
+
+   ```bash
+   npx wrangler secret put DSACMS_INITIAL_ADMIN_EMAIL
+   ```
+
+   ```bash
+   npx wrangler secret put DSACMS_INITIAL_ADMIN_PASSWORD
+   ```
+
+   أسرار اختيارية بحسب الميزات: `GEMINI_API_KEY` لتحليل المحتوى،
+   و`FIREBASE_SERVICE_ACCOUNT_JSON` لإشعارات الأسئلة،
+   و`MEDIA_UPLOAD_SECRET` و`DSACMS_MIGRATION_SECRET` لعمليات داخلية،
+   وتُضبط بنفس أمر `wrangler secret put` متبوعاً باسم السر.
+
+5. انشر، ثم افتح عنوان Worker وسجّل الدخول وغيّر كلمة المرور:
+
+   ```bash
+   npx wrangler deploy
+   ```
+
+   لربط نطاقك الخاص أضفه إلى Cloudflare واربطه بالـWorker من
+   إعدادات Custom Domains، وحدّث روابط SEO في `apps/web` إلى نطاقك.
+
+## تطبيق الإدارة
+
+من جذر المستودع:
 
 ```bash
 cd apps/admin
+```
+
+```bash
 flutter pub get
+```
+
+```bash
 flutter run --dart-define=DSACMS_API_BASE=http://localhost:8787/api
 ```
+
+على محاكي أندرويد استخدم `http://10.0.2.2:8787/api` بدل
+`localhost`، وعلى هاتف حقيقي استخدم عنوان جهازك على الشبكة المحلية.
+دون تمرير `DSACMS_API_BASE` يتصل التطبيق بالموقع الإنتاجي، فوجّهه
+إلى بيئة اختبار قبل أي عملية كتابة أو حذف.
 
 ## الترخيص
 

@@ -19,7 +19,8 @@ import 'package:url_launcher/url_launcher.dart';
 const kCream = Color(0xFFF7F3E8);
 const kGold = Color(0xFFC9A24B);
 const kNavy = Color(0xFF14213D);
-const kApi = 'https://mohamedalahadi.com/api';
+const kApi = String.fromEnvironment('DSACMS_API_BASE',
+    defaultValue: 'https://mohamedalahadi.com/api');
 
 const roleLabels = {
   'admin': 'مدير النظام',

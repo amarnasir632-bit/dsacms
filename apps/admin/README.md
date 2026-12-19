@@ -11,8 +11,15 @@
 
 ```bash
 flutter pub get
+```
+
+```bash
 flutter run --dart-define=DSACMS_API_BASE=http://localhost:8787/api
 ```
+
+على محاكي أندرويد استخدم `http://10.0.2.2:8787/api` بدل
+`localhost`. دون تمرير `DSACMS_API_BASE` يتصل التطبيق بالموقع
+الإنتاجي.
 
 وجّه التطبيق إلى بيئة اختبار قبل أي عملية كتابة أو حذف، ولا تضع
 كلمات مرور أو مفاتيح داخل الكود.
